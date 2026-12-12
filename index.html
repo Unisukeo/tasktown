@@ -392,10 +392,11 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 <script>
 {
 
+const pics = (tier, n) => Array.from({ length: n }, (_, i) => `絵/k${tier}_${i + 1}.png`);
 const TIERS = {
-  1: { name: "目標", tokens: 0, color: "var(--accent)", imgs: [...[1,2].map(i => `絵/t3_${i}.png`), ...[1,2,3,4].map(i => `絵/p1_${i}.png`)] },
-  2: { name: "しっかり", tokens: 50, color: "var(--accent)", imgs: [...[1,2,3,4].map(i => `絵/t2_${i}.png`), ...[1,2,3,4,5].map(i => `絵/p2_${i}.png`)] },
-  3: { name: "ちょい", tokens: 10, color: "var(--accent)", imgs: [...[1,2,3,4,5,6,7,8].map(i => `絵/t1_${i}.png`), ...[1,2,3,4,5].map(i => `絵/p3_${i}.png`)] },
+  1: { name: "目標", tokens: 0, color: "var(--accent)", imgs: pics(1, 2) },
+  2: { name: "しっかり", tokens: 50, color: "var(--accent)", imgs: pics(2, 4) },
+  3: { name: "ちょい", tokens: 10, color: "var(--accent)", imgs: pics(3, 17) },
 };
 // 公開する版（GitHub Pages）かどうか。make_public.py が true にする。公開する版には絵も見本も入っていない
 const PUBLIC = true;
@@ -853,7 +854,7 @@ function pick(tier) {
 // 絵：PC では 絵/ のファイル。公開する版では、設定で読み込んだ絵（IndexedDB）を使い、まだなら仮の顔
 const FACE = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect x="30" y="40" width="140" height="120" rx="18" fill="#0a8db0"/><rect x="66" y="80" width="14" height="28" fill="#fff"/><rect x="120" y="80" width="14" height="28" fill="#fff"/><path d="M78 128h44" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>');
 const artKey = path => path.replace(/^.*\//, "").replace(/\.png$/, "");
-const ART_KEYS = Object.values(TIERS).flatMap(t => t.imgs.map(artKey));
+const ART_KEYS = [...Object.values(TIERS).flatMap(t => t.imgs.map(artKey)), "icon"];   // icon はホーム画面のアイコン
 let art = {};   // {絵の名前: 表示用の URL}
 const artSrc = path => art[artKey(path)] || (PUBLIC ? FACE : path);
 const artDb = () => new Promise((ok, ng) => { const r = indexedDB.open("tasktown", 1); r.onupgradeneeded = () => r.result.createObjectStore("art"); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); });
@@ -862,6 +863,9 @@ async function readArt() {
   const got = await new Promise((ok, ng) => { const r = db.transaction("art").objectStore("art").get("pack"); r.onsuccess = () => ok(r.result || {}); r.onerror = () => ng(r.error); });
   db.close(); Object.values(art).forEach(u => URL.revokeObjectURL(u)); art = {};
   for (const [k, v] of Object.entries(got)) art[k] = URL.createObjectURL(new Blob([v], { type: "image/png" }));   // iPhone では Blob より ArrayBuffer のほうが確かにしまえる
+  // ホーム画面のアイコン：公開するところには置けない絵なので、しまった絵をこの端末の中でアイコンとして渡す（ホーム画面に追加するときに Safari が見る）
+  const link = document.querySelector('link[rel="apple-touch-icon"]');
+  if (got.icon && link) link.href = "data:image/png;base64," + btoa(Array.from(new Uint8Array(got.icon), b => String.fromCharCode(b)).join(""));
 }
 async function saveArt(pics) {   // pics: {名前: base64 の PNG}
   const pack = {};
@@ -1174,7 +1178,7 @@ function openEdit(t) {
       <div class="ed-subs" id="edShelf">${t.shelf.slice().sort((a, b) => b.n - a.n).map(shelfRow).join("")}</div>
       <div class="row"><input class="txt" id="edShelfNew" placeholder="＋ 棚に足す" enterkeyhint="done"><button type="button" class="x" id="edShelfAdd" aria-label="棚に足す">＋</button></div>
     </div>
-    <div class="sec"><b>品物・小さいタスク（1つ済にするごとに ちょい の Clawd とトークン10。全部済むとこのタスクも済）</b>
+    <div class="sec"><b>品物・小さいタスク（1つ済にするごとに ちょい の演出とトークン10。全部済むとこのタスクも済）</b>
       <div class="ed-subs" id="edSubs">${t.subs.map(subRow).join("")}</div>
       <div class="row"><input class="txt" id="edSubNew" placeholder="＋ 品物を足す（例：牛乳）" enterkeyhint="done"><button type="button" class="x" id="edSubAdd" aria-label="足す">＋</button></div>
     </div>
@@ -1289,7 +1293,7 @@ function openSettings() {
       <div class="msg" id="impMsg" role="alert"></div>
     </div>
     ${PUBLIC ? `<div class="sec"><b>キャラの絵</b>
-      <span class="hint">${Object.keys(art).length ? `${Object.keys(art).length}枚 入っている。` : "まだ入っていない（仮の顔で動く）。"}絵のファイル「TaskTown_絵.json」を選ぶと、この端末の中にしまう。</span>
+      <span class="hint">${ART_KEYS.every(k => art[k]) ? `${ART_KEYS.length}枚 入っている。` : Object.keys(art).length ? "新しい絵が出た。読み込み直すと入れ替わる。" : "まだ入っていない（仮の顔で動く）。"}絵のファイル「TaskTown_絵.json」を選ぶと、この端末の中にしまう。</span>
       <div class="btns"><button type="button" id="artIn">絵を読み込む</button></div>
     </div>` : ""}
     <div class="sec"><b>試すとき用</b>
