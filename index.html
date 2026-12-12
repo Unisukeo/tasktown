@@ -327,7 +327,12 @@ button.dist { border-width: 3px 0 0; border-style: solid; border-color: var(--gc
 .tnext { border: 1px solid var(--line); border-top: 0; background: var(--panel); padding: 8px 12px; display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
 .tnext i { height: 5px; background: var(--line2); position: relative; }
 .tnext i::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform: scaleX(var(--p)); transform-origin: left; }
-.trybtn { width: 100%; min-height: 42px; margin-top: 8px; border: 1px dashed var(--line); border-radius: 4px; background: none; color: var(--muted); font-size: 13px; cursor: pointer; }
+.demo { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; margin: 0 0 10px; padding: 10px 12px; background: var(--gold-soft); border: 1px solid var(--gold); border-radius: var(--r); font-size: 12px; }
+.demo b { font-size: 14px; color: var(--gold); }
+.demo div { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 6px; }
+.demo button { flex: 1; min-height: 40px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); font-size: 13px; font-weight: 700; cursor: pointer; }
+.demo button:disabled { color: var(--muted); }
+.trybtn { width: 100%; min-height: 42px; margin-top: 8px; border: 1px solid var(--gold); border-radius: 4px; background: var(--gold-soft); color: var(--gold); font-size: 14px; font-weight: 700; cursor: pointer; }
 #townBox .hint { font-size: 13px; color: var(--muted); margin: 10px 2px 14px; }
 .shop { list-style: none; margin: 8px 0; padding: 0; }
 .shop li { display: grid; grid-template-columns: 64px minmax(0, 1fr) 92px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line2); }
@@ -894,7 +899,10 @@ const TOWN = {
 };
 const normTown = t => { const o = {}; for (const g of Object.keys(TOWN)) { const x = t?.[g] || {}; o[g] = { b: Array.isArray(x.b) ? x.b.filter(y => TOWN[g].builds[y.k]?.[y.lv - 1]) : [], people: +x.people || 0, once: x.once || {} }; } return o; };
 let town = normTown(load("town", {}));
-let trial = null;      // お試しの街 {t, tokens, rank}。どこにも残さない
+let trial = null;      // デモプレイの街 {t, tokens, rank}。自分の街・記録・書き出しとは別に、この端末の "demo" にだけしまう
+const DEMO_TOKENS = 100000;
+const newDemo = g => ({ t: normTown({})[g], tokens: DEMO_TOKENS, rank: 0 });
+const readDemo = g => { const d = load("demo", null); return d ? { t: normTown({ [g]: d.t })[g], tokens: +d.tokens || 0, rank: Math.min(RANKS.length - 1, +d.rank || 0) } : newDemo(g); };
 let district = 0, moving = null;
 const twn = g => trial ? trial.t : town[g];
 const townTokens = g => trial ? trial.tokens : tokensOf(g);
@@ -979,15 +987,15 @@ function townSvg(g) {
 function renderDistrict(g) {
   const t = twn(g), cap = capOf(g), r = rankOf(g), next = LAND.find(([p]) => p > t.people), prev = LAND.filter(([p]) => p <= t.people).pop()[0], left = aims.some(a => a.goal === g && !a.achievedOn);
   $("townBox").innerHTML = `<div class="thead" style="--gc:${GOAL[g].c}"><button type="button" data-town="back">‹ 一覧</button><b>${GOAL[g].s}の地区</b><span class="rank">${RANKS[r]}</span></div>
-    ${trial ? `<div class="backup"><span>お試し中。ここで建てたものは残らない</span><button type="button" data-town="trialEnd">お試しをやめる</button></div>` : ""}
+    ${trial ? `<div class="demo"><b>デモプレイ中</b><span>自分の街とは別。トークンも減らない</span><div><button type="button" data-town="demoRank" ${r >= RANKS.length - 1 ? "disabled" : ""}>格を上げる</button><button type="button" data-town="demoNew">最初から</button><button type="button" data-town="trialEnd">終わる</button></div></div>` : ""}
     <div class="tstat"><div><small>トークン</small><b>${townTokens(g).toLocaleString()}</b></div><div><small>人 / 住める人</small><b>${t.people}<i> / ${cap}</i></b></div><div><small>建物</small><b>${t.b.length}</b></div></div>
     <div class="tmap">${moving != null ? `<div class="mvbar"><span>移す先の区画を押す</span><button type="button" data-town="moveEnd">やめる</button></div>` : ""}${townSvg(g)}</div>
     <div class="tnext"><span>${next ? `あと ${next[0] - t.people}人で土地が広がる` : "土地はここまで広がった"}</span><i style="--p:${next ? (t.people - prev) / (next[0] - prev) : 1}"></i>${t.people >= cap ? `<span>満員。建物を建てると、住める人が増える</span>` : ""}</div>
     <div class="btns"><button type="button" class="pri" data-town="build">建てる</button><button type="button" class="pri" data-town="acts">施策</button></div>
-    ${trial ? "" : `<button type="button" class="trybtn" data-town="trial">お試しで建ててみる（トークン5,000・残らない）</button>`}
-    <p class="hint">${trial ? "お試しの格は「村」。下の目標はお試しには効かない。" : r < RANKS.length - 1 ? `下の目標を${left ? "" : "足して"}達成すると、格が「${RANKS[r + 1]}」に上がり、建てられるものが増える。` : "格はいちばん上の「都市」。"}</p>`;
+    ${trial ? "" : `<button type="button" class="trybtn" data-town="trial">デモプレイ（トークン10万で自由に試す）</button>`}
+    <p class="hint">${trial ? "下の目標は自分のもの。ここで「達成」を押すと、デモではなく自分の街の格が上がる。" : r < RANKS.length - 1 ? `下の目標を${left ? "" : "足して"}達成すると、格が「${RANKS[r + 1]}」に上がり、建てられるものが増える。` : "格はいちばん上の「都市」。"}</p>`;
 }
-const keepTown = () => { if (!trial) { store("town", town); store("log", log); } };
+const keepTown = () => { if (trial) store("demo", trial); else { store("town", town); store("log", log); } };
 function pay(g, c, e) { if (trial) trial.tokens -= c; else log.push({ at: stamp(), goals: [g], cost: c, date: todayS(), ...e }); }
 // 建てた・開いた直後の取り消し：街を前の形に戻し、記録には戻した行を足す
 function townUndo(g, before, c, name) {
@@ -1086,7 +1094,12 @@ $("townBox").addEventListener("click", e => {
   if (act === "back") { leaveTown(); district = 0; render(); scrollTo(0, 0); }
   if (act === "moveEnd") { moving = null; render(); }
   if (act === "trialEnd") { leaveTown(); render(); }
-  if (act === "trial") { leaveTown(); trial = { t: normTown({})[g], tokens: 5000, rank: 1 }; render(); }
+  if (act === "trial") { leaveTown(); trial = readDemo(g); render(); scrollTo(0, 0); }   // 前の続きから
+  if (act === "demoNew") { leaveTown(); trial = newDemo(g); keepTown(); render(); toast("デモを最初からにした"); }
+  if (act === "demoRank" && trial.rank < RANKS.length - 1) {
+    trial.rank++; keepTown(); render(); play("fanfare"); const b = document.querySelector(".rank").getBoundingClientRect(); sparks(b.left + b.width / 2, b.top + b.height / 2);
+    const add = Object.values(TOWN[g].builds).flat().concat(TOWN[g].acts).filter(x => x.rank === trial.rank).map(x => x.n); toast(`格が「${RANKS[trial.rank]}」に上がった${add.length ? `。${add.join("・")}が増えた` : ""}`);
+  }
 });
 $("townBox").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-plot]")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
 // 長押しでも場所を移せる
@@ -1625,7 +1638,7 @@ function openWipe() {
     <div class="btns"><button type="button" id="wpNo">やめる</button><button type="button" class="danger" id="wpYes">全部消す</button></div>`);
   $("wpNo").onclick = closeSheet;
   $("wpYes").onclick = () => {
-    tasks = []; aims = []; log = []; health = {}; dayTimes = {}; leaveTown(); town = normTown({}); store("town", town); expanded.clear(); cats = ["勉強", "仕事", "家", "買い物", "ほか"]; tab = "";
+    tasks = []; aims = []; log = []; health = {}; dayTimes = {}; leaveTown(); town = normTown({}); store("town", town); store("demo", null); expanded.clear(); cats = ["勉強", "仕事", "家", "買い物", "ほか"]; tab = "";
     store("tab", tab); store("noSample", true); store("wsTasks", true);   // 次に開いたときに、見本や「起きる・寝る」を勝手に入れない
     save(); closeSheet(); render(); toast("全部消した");
   };
