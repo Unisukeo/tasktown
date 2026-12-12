@@ -50,7 +50,7 @@ header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, va
 .bar h1 { font-size: 17px; margin: 0; flex: 1; letter-spacing: .18em; font-weight: 700; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
 .bar h1::before { content: ""; width: 10px; height: 10px; background: var(--accent); box-shadow: var(--glow); align-self: center; flex: none; }   /* 四角の印 */
 .bar h1 small { font-size: 10px; color: var(--muted); letter-spacing: .1em; font-weight: 400; }
-@media (max-width: 430px) { .bar h1 small { display: none; } .bar h1 { letter-spacing: .1em; } }
+@media (max-width: 430px) { .bar h1 small { display: none; } .bar h1 { letter-spacing: .02em; font-size: 16px; gap: 7px; flex: none; } .bar .today { flex: 1; min-width: 0; overflow: hidden; text-align: right; } }
 .coin { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--panel); border-radius: 4px; padding: 0 10px; height: 34px; font-weight: 700; }
 .coin i { width: 9px; height: 9px; background: var(--gold); transform: rotate(45deg); display: inline-block; }   /* ひし形のコイン */
 .coin.bump { animation: bump .35s ease; }
@@ -1343,7 +1343,7 @@ setInterval(() => { if (screen === "cal" && view === "day" && wrap.hidden && !dr
 }
 </script>
 <script>
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();   // 端末の中のデータを消されにくくする
 </script>
 </body>
