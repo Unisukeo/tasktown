@@ -290,6 +290,59 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .dist:not(:last-child) { border-right: 1px solid var(--line2); }
 .dist small { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .dist b { font-family: var(--mono); font-size: 17px; font-variant-numeric: tabular-nums; }
+button.dist { border-width: 3px 0 0; border-style: solid; border-color: var(--gc); background: none; cursor: pointer; }
+.totown { min-height: 36px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; cursor: pointer; }
+/* 街（地区の画面） */
+:root { --grass: #9ccf9d; --plot: #c9dcc4; --road: #b4bdc6; --lane: #eef2f5; --soil: #97806a; --soil2: #7d6956; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --grass: #3f6f4d; --plot: #2d4738; --road: #33404c; --lane: #5d6e7e; --soil: #4a3d32; --soil2: #372d25; } }
+:root[data-theme="dark"] { --grass: #3f6f4d; --plot: #2d4738; --road: #33404c; --lane: #5d6e7e; --soil: #4a3d32; --soil2: #372d25; }
+.thead { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.thead button { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); font-size: 13px; cursor: pointer; white-space: nowrap; }
+.thead b { flex: 1; font-size: 17px; padding-left: 9px; border-left: 4px solid var(--gc); }
+.rank { border: 1px solid var(--gold); color: var(--gold); background: var(--gold-soft); border-radius: 4px; padding: 3px 12px; font-weight: 700; font-size: 14px; }
+.tstat { display: grid; grid-template-columns: 1.2fr 1.2fr .8fr; border: 1px solid var(--line); border-bottom: 0; background: var(--panel); }
+.tstat div { padding: 7px 12px; }
+.tstat div + div { border-left: 1px solid var(--line2); }
+.tstat small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.tstat b { font-family: var(--mono); font-size: 20px; line-height: 1.2; }
+.tstat i { font-style: normal; font-size: 13px; color: var(--muted); }
+.tmap { border: 1px solid var(--line); background: var(--panel2); padding: 10px 6px 6px; }
+.town { display: block; width: 100%; max-height: 58vh; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.town.grow { animation: land .7s cubic-bezier(.2,1.3,.4,1); }
+@keyframes land { from { transform: scale(.82); opacity: .3; } }
+.plot { cursor: pointer; outline: none; }
+.plot:focus-visible > polygon:first-child { stroke: var(--accent); stroke-width: 3; }
+.mvbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--accent); padding: 0 6px 8px; }
+.mvbar button { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+.bld.rise { animation: rise 1.6s cubic-bezier(.3,.1,.3,1) both; transform-origin: 0 60px; }
+@keyframes rise { 0%, 15% { transform: scaleY(0); opacity: 0; } 25% { opacity: 1; } 45% { transform: scaleY(.4); } 55% { transform: scaleY(.45); } 88% { transform: scaleY(1.06); } 100% { transform: none; } }
+.worker { width: 116px; height: 116px; object-fit: contain; animation: work 1.9s ease both; }
+@keyframes work { 0% { opacity: 0; transform: translate(-110%, -78%); } 18% { opacity: 1; transform: translate(-50%, -78%); } 32%, 60% { transform: translate(-50%, -84%) rotate(-3deg); } 46%, 74% { transform: translate(-50%, -76%) rotate(2deg); } 84% { opacity: 1; transform: translate(-50%, -78%); } 100% { opacity: 0; transform: translate(20%, -78%); } }
+.dust { width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: #cdbb9f; opacity: 0; animation: dust .8s ease-out both; }
+@keyframes dust { 20% { opacity: .75; } 100% { opacity: 0; transform: translateY(-26px) scale(2); } }
+.spark { width: 8px; height: 8px; animation: spark .85s ease-out both; }
+@keyframes spark { from { transform: none; opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(200deg); opacity: 0; } }
+.steam { animation: steam 3s ease-in-out infinite alternate; }
+@keyframes steam { to { transform: translate(3px, -4px); opacity: .35; } }
+.tnext { border: 1px solid var(--line); border-top: 0; background: var(--panel); padding: 8px 12px; display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
+.tnext i { height: 5px; background: var(--line2); position: relative; }
+.tnext i::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform: scaleX(var(--p)); transform-origin: left; }
+.trybtn { width: 100%; min-height: 42px; margin-top: 8px; border: 1px dashed var(--line); border-radius: 4px; background: none; color: var(--muted); font-size: 13px; cursor: pointer; }
+#townBox .hint { font-size: 13px; color: var(--muted); margin: 10px 2px 14px; }
+.shop { list-style: none; margin: 8px 0; padding: 0; }
+.shop li { display: grid; grid-template-columns: 64px minmax(0, 1fr) 92px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line2); }
+.shop.noimg li { grid-template-columns: minmax(0, 1fr) 92px; }
+.shop span b { display: block; font-size: 15px; }
+.shop span small { font-size: 12px; color: var(--muted); }
+.shop em { font-style: normal; text-align: center; color: var(--ok); font-weight: 700; }
+.bthumb { width: 64px; height: 69px; }
+.bone { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.bone .bthumb { width: 120px; height: 130px; }
+.bone i { font-style: normal; color: var(--muted); }
+.buy { min-height: 48px; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: var(--accent-ink); display: grid; align-content: center; cursor: pointer; line-height: 1.25; }
+.buy b { font-family: var(--mono); }
+.buy small { font-size: 11px; }
+.buy:disabled { background: var(--panel2); border-color: var(--line); color: var(--muted); cursor: default; }
 .goal { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 12px; overflow: hidden; }
 .goal > header { position: static; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line2); background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .goal > header::before { content: ""; width: 4px; align-self: stretch; background: var(--gc); }
@@ -309,7 +362,7 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .aimadd .txt { height: 38px; font-size: 14px; }
 .aimadd button { height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel2); cursor: pointer; font-size: 13px; }
 .aims .empty { border: 0; padding: 8px 0; text-align: left; font-size: 13px; }
-@media (prefers-reduced-motion: reduce) { .rays { animation: none; } .stage.t2 img { animation-duration: 1.2s; } .tabs button::after, nav.bottom button::before { transition: none; } .isdone .check::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bld.rise, .worker, .steam, .town.grow { animation: none; } .rays { animation: none; } .stage.t2 img { animation-duration: 1.2s; } .tabs button::after, nav.bottom button::before { transition: none; } .isdone .check::after { animation: none; } }
 </style>
 </head>
 <body>
@@ -375,6 +428,7 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   <!-- 目標（5つの大目標と、その下のティア1。地区ごとのトークン） -->
   <section id="goalScreen" hidden>
     <div class="districts" id="districts" aria-label="地区ごとのトークン"></div>
+    <div id="townBox" hidden></div>
     <div id="goalList"></div>
   </section>
 </main>
@@ -532,7 +586,9 @@ function tasksOn(d) {
 const isOpen = t => !t.deleted && (repeating(t) ? occurs(t, todayS()) && !t.doneDates[todayS()] : !t.doneOn);
 const blockers = t => t.after.map(byId).filter(p => p && isOpen(p));
 // トークン：地区（大目標）ごと。2つ以上の大目標に効くタスクは、どの地区にも同じだけ入る。試作7までの記録（コイン）は数えない
-const tokensOf = g => log.reduce((s, e) => !e.tokens || !(e.goals || []).includes(g) ? s : s + (e.type === "done" ? e.tokens : e.type === "undo" ? -e.tokens : 0), 0);
+const spentOf = g => log.reduce((s, e) => s + (e.cost && e.goals?.includes(g) ? e.cost : 0), 0);   // 街で使ったトークン（建てる・施策。戻した分はマイナス）
+const tokensOf = g => earnedOf(g) - spentOf(g);   // 今あるトークン
+const earnedOf = g => log.reduce((s, e) => !e.tokens || !(e.goals || []).includes(g) ? s : s + (e.type === "done" ? e.tokens : e.type === "undo" ? -e.tokens : 0), 0);
 const tokensAll = () => GOALS.reduce((s, g) => s + tokensOf(g.id), 0);
 const aimCount = id => log.reduce((s, e) => e.aim !== id || e.sub ? s : s + (e.type === "done" ? 1 : e.type === "undo" ? -1 : 0), 0);   // ティア1につないだタスクをこなした数
 function histText(h, t) {
@@ -755,11 +811,13 @@ function renderTasks() {
 
 // 目標の画面：5つの大目標（地区）ごとに、トークンと、その下のティア1
 function renderGoals() {
-  $("districts").innerHTML = GOALS.map(g => `<div class="dist" style="--gc:${g.c}"><small>${g.s}</small><b>${tokensOf(g.id).toLocaleString()}</b></div>`).join("");
-  $("goalList").innerHTML = GOALS.map(g => {
+  $("districts").hidden = !!district; $("townBox").hidden = !district;
+  if (district) renderDistrict(district); else $("townBox").innerHTML = "";
+  $("districts").innerHTML = GOALS.map(g => `<button type="button" class="dist" data-dist="${g.id}" style="--gc:${g.c}" aria-label="${g.s}の地区 トークン${tokensOf(g.id)}"><small>${g.s}</small><b>${tokensOf(g.id).toLocaleString()}</b></button>`).join("");
+  $("goalList").innerHTML = GOALS.filter(g => !district || g.id === district).map(g => {
     const list = aims.filter(a => a.goal === g.id).sort((a, b) => (!!a.achievedOn - !!b.achievedOn) || a.ord - b.ord);
     const linked = id => tasks.filter(t => !t.deleted && t.aim === id).length;
-    return `<section class="goal" style="--gc:${g.c}"><header><b>${g.id} ${g.name}</b><span>${tokensOf(g.id).toLocaleString()}</span></header>
+    return `<section class="goal" style="--gc:${g.c}"><header><b>${g.id} ${g.name}</b>${district ? "" : `<span>${tokensOf(g.id).toLocaleString()}</span>${TOWN[g.id] ? `<button type="button" class="totown" data-dist="${g.id}">街へ</button>` : ""}`}</header>
       <ul class="aims">${list.length ? list.map(a => `<li class="aim${a.achievedOn ? " ok" : ""}" data-aim="${a.id}">${tierMark(1)}
         <span class="an" data-aimact="edit"><b>${esc(a.name)}</b><small>${a.achievedOn ? `${wa(a.achievedOn)} 達成・` : ""}つないだタスク ${linked(a.id)}こ・こなした数 ${aimCount(a.id)}</small></span>
         <button type="button" class="aimbtn" data-aimact="${a.achievedOn ? "undo" : "done"}">${a.achievedOn ? "戻す" : "達成"}</button></li>`).join("")
@@ -767,6 +825,7 @@ function renderGoals() {
       <form class="aimadd" data-goal="${g.id}" autocomplete="off"><input class="txt" placeholder="＋ ティア1の目標を足す" aria-label="${g.s}のティア1の目標を足す" enterkeyhint="done"><button type="submit">足す</button></form></section>`;
   }).join("");
 }
+document.addEventListener("click", e => { const b = e.target.closest("[data-dist]"); if (b) openDistrict(+b.dataset.dist); });
 document.addEventListener("submit", e => {
   const f = e.target.closest(".aimadd"); if (!f) return;
   e.preventDefault();
@@ -781,7 +840,7 @@ document.addEventListener("click", e => {
   if (act === "edit") return openAim(a);
   if (act === "done") {
     a.achievedOn = todayS(); log.push({ at: stamp(), type: "aim", aim: a.id, name: a.name, tier: 1, goals: [a.goal], date: a.achievedOn }); save();
-    celebrate(1, innerWidth / 2, innerHeight / 2, 0, false, a.name); render();
+    celebrate(1, innerWidth / 2, innerHeight / 2, 0, false, a.name, TOWN[a.goal] && !trial ? `${GOAL[a.goal].s}の地区の格：${RANKS[rankOf(a.goal)]}` : ""); render();
   } else {
     const was = a.achievedOn; a.achievedOn = ""; log.push({ at: stamp(), type: "aimundo", aim: a.id, name: a.name, tier: 1, goals: [a.goal], date: was }); save(); render();
     toast(`「${a.name}」をまだにもどした`);
@@ -808,6 +867,238 @@ function openAim(a) {
   };
 }
 
+// ---- 街（試作9。まず健康の地区だけ）。目標の画面で地区を押すと開く ----
+// トークン → 建物（住める人の上限）と施策（人が来る）→ 人が節目を超えると土地が広がる。ティア1の達成 → 格が上がり、特別な建物が建つ
+const RANKS = ["集落", "村", "町", "市", "都市"];
+const LAND = [[0, 2], [50, 3], [150, 4]];   // [人, 一辺の区画の数]
+const BASE_CAP = 10;                        // 建物がなくても住める人
+const TOWN = {
+  3: {
+    builds: {   // 育つ順に {n 名前, c トークン, cap 住める人（その段での合計）, rank いる格}
+      jog: [{ n: "ジョギングコース", c: 100, cap: 10 }],
+      yaoya: [{ n: "八百屋", c: 120, cap: 10 }, { n: "健康食堂", c: 350, cap: 35 }],
+      park: [{ n: "運動器具のある公園", c: 150, cap: 15 }],
+      sento: [{ n: "銭湯", c: 250, cap: 25 }],
+      gym: [{ n: "ジム", c: 300, cap: 30 }, { n: "体育館", c: 1000, cap: 100 }],
+      clinic: [{ n: "診療所", c: 300, cap: 30 }, { n: "病院", c: 1200, cap: 120 }, { n: "総合病院", c: 2500, cap: 250, rank: 3 }],
+      pool: [{ n: "プール", c: 400, cap: 40 }],
+      stadium: [{ n: "スタジアム", c: 800, cap: 100, rank: 1 }],
+      onsen: [{ n: "温泉", c: 600, cap: 80, rank: 2 }],
+    },
+    acts: [   // once: 1回だけ。それ以外は何度でも開ける
+      { k: "radio", n: "ラジオ体操", c: 40, p: 10 }, { k: "check", n: "健康診断", c: 80, p: 20 }, { k: "walk", n: "ウォーキング大会", c: 120, p: 30 },
+      { k: "smoke", n: "禁煙の街にする", c: 150, p: 40, once: true }, { k: "bike", n: "自転車の道を作る", c: 200, p: 50, once: true },
+      { k: "marathon", n: "マラソン大会", c: 300, p: 80, rank: 1 },
+    ],
+  },
+};
+const normTown = t => { const o = {}; for (const g of Object.keys(TOWN)) { const x = t?.[g] || {}; o[g] = { b: Array.isArray(x.b) ? x.b.filter(y => TOWN[g].builds[y.k]?.[y.lv - 1]) : [], people: +x.people || 0, once: x.once || {} }; } return o; };
+let town = normTown(load("town", {}));
+let trial = null;      // お試しの街 {t, tokens, rank}。どこにも残さない
+let district = 0, moving = null;
+const twn = g => trial ? trial.t : town[g];
+const townTokens = g => trial ? trial.tokens : tokensOf(g);
+const rankOf = g => trial ? trial.rank : Math.min(RANKS.length - 1, aims.filter(a => a.goal === g && a.achievedOn).length);
+const capOf = g => BASE_CAP + twn(g).b.reduce((s, b) => s + TOWN[g].builds[b.k][b.lv - 1].cap, 0);
+const sideOf = g => { const t = twn(g), at = Math.max(-1, ...t.b.map(b => b.at)); let n = LAND.filter(([p]) => t.people >= p).pop()[1]; while (n * n <= at) n++; return n; };
+// 区画の番号：手前へ広げても前の区画が動かないように、(0,0) から輪を重ねる順
+const PLOTS = Array.from({ length: 36 }, (_, i) => [i % 6, Math.floor(i / 6)]).sort((a, b) => Math.max(...a) - Math.max(...b) || a[0] + a[1] - b[0] - b[1] || b[0] - a[0]);
+
+// 斜め上から見た絵を描く部品（x は右下へ、y は左下へ、z は上へ。1区画の幅が 1）
+const IP = (x, y, z = 0) => [(x - y) * 60, (x + y) * 30 - z * 56];
+const pt = p => p.map(v => v.toFixed(1)).join(",");
+const tint = (c, k) => "#" + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k))).toString(16).padStart(2, "0")).join("");
+const poly = (ps, f, x = "") => `<polygon points="${ps.map(p => pt(IP(...p))).join(" ")}" fill="${f}" ${x}/>`;
+const line = (ps, c, w = 2, x = "") => `<polyline points="${ps.map(p => pt(IP(...p))).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+const flat = (x, y, w, d, c, z = 0) => poly([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]], c);
+const faceL = (x, y, z, w, h, c) => poly([[x, y, z], [x + w, y, z], [x + w, y, z + h], [x, y, z + h]], c);   // 左手前の面
+const faceR = (x, y, z, d, h, c) => poly([[x, y, z], [x, y + d, z], [x, y + d, z + h], [x, y, z + h]], c);   // 右手前の面
+const box = (x, y, z, w, d, h, c, top = tint(c, 1.06)) => faceL(x, y + d, z, w, h, tint(c, .9)) + faceR(x + w, y, z, d, h, tint(c, .74)) + flat(x, y, w, d, top, z + h);
+const winL = (x, y, z, w, h, n, m, c) => { let s = ""; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) s += faceL(x + w * (i + .16) / n, y, z + h * (j + .2) / m, w * .68 / n, h * .58 / m, c); return s; };
+const winR = (x, y, z, d, h, n, m, c) => { let s = ""; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) s += faceR(x, y + d * (i + .16) / n, z + h * (j + .2) / m, d * .68 / n, h * .58 / m, c); return s; };
+const disc = (x, y, z, r, c, e = "") => { const [a, b] = IP(x, y, z); return `<ellipse cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" rx="${(r * 84.9).toFixed(1)}" ry="${(r * 42.4).toFixed(1)}" fill="${c}" ${e}/>`; };
+const cyl = (x, y, z, r, h, c, top = tint(c, 1.1)) => { const [a, b] = IP(x, y, z), rx = r * 84.9, ry = r * 42.4, H = h * 56; return `<path d="M${a - rx} ${b - H}V${b}A${rx} ${ry} 0 0 0 ${a + rx} ${b}V${b - H}Z" fill="${tint(c, .82)}"/>` + disc(x, y, z + h, r, top); };
+const tree = (x, y, s = 1) => { const [a, b] = IP(x, y); return `<g transform="translate(${a.toFixed(1)} ${b.toFixed(1)}) scale(${s})"><ellipse rx="9" ry="4" fill="#000" opacity=".14"/><rect x="-1.6" y="-9" width="3.2" height="9" fill="#8a6544"/><circle cy="-17" r="9.5" fill="#3f9d63"/><circle cx="-3" cy="-20" r="5" fill="#5bb87c"/></g>`; };
+const textL = (x, y, z, s, t, c = "#fff") => { const [a, b] = IP(x, y, z); return `<text transform="matrix(1 .5 0 1 ${a.toFixed(1)} ${b.toFixed(1)})" font-size="${s}" font-weight="700" text-anchor="middle" letter-spacing="0" fill="${c}">${t}</text>`; };
+const gable = (x, y, z, w, d, h, wall, roof) => poly([[x, y, z], [x + w, y, z], [x + w, y + d / 2, z + h], [x, y + d / 2, z + h]], tint(roof, .8))
+  + poly([[x + w, y + .03, z], [x + w, y + d - .03, z], [x + w, y + d / 2, z + h]], tint(wall, .74)) + poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d / 2, z + h], [x, y + d / 2, z + h]], roof);
+const vault = (x, y, z, w, d, h, c) => {   // かまぼこ形の屋根
+  const N = 8, at = i => [y + d / 2 - Math.cos(Math.PI * i / N) * d / 2, z + Math.sin(Math.PI * i / N) * h]; let s = "";
+  for (let i = 0; i < N; i++) { const [a, p] = at(i), [b, q] = at(i + 1); s += poly([[x, a, p], [x + w, a, p], [x + w, b, q], [x, b, q]], tint(c, 1.12 - i * .035)); }
+  return s + poly([...Array(N + 1)].map((_, i) => [x + w, ...at(i)]), tint(c, .7));
+};
+const steam = (x, y, z) => { const [a, b] = IP(x, y, z); return `<g class="steam" fill="#fff" opacity=".75"><circle cx="${a}" cy="${b - 5}" r="4"/><circle cx="${a + 5}" cy="${b - 13}" r="5.5"/><circle cx="${a}" cy="${b - 24}" r="7"/></g>`; };
+const cross = (x, y, z, s, c) => faceL(x - s / 2, y, z - s / 6, s, s / 3, c) + faceL(x - s / 6, y, z - s / 2, s / 3, s, c);   // 医療の印（緑の十字。赤い十字は使わない）
+const GL = "#bfe9f5", GD = "#7cc4dc";
+const ART = {
+  jog: [() => disc(.5, .5, 0, .47, "#d4785a") + disc(.5, .5, 0, .385, "none", 'stroke="#fff" stroke-width="1.6" stroke-dasharray="7 5" opacity=".85"') + disc(.5, .5, 0, .3, "#86c98f") + tree(.42, .4, .95) + tree(.62, .5, .8) + tree(.46, .64, .7)],
+  park: [() => flat(.06, .06, .88, .88, "#a4d8a0") + flat(.16, .5, .42, .36, "#e8d3a2") + tree(.2, .18, 1) + tree(.82, .2, .85)
+    + line([[.5, .25, 0], [.5, .25, .5], [.82, .5, .5], [.82, .5, 0]], "#4a86e8", 3) + line([[.22, .6, 0], [.22, .6, .22], [.5, .6, .22], [.5, .6, 0]], "#e8793f", 3) + line([[.22, .78, 0], [.22, .78, .22], [.5, .78, .22], [.5, .78, 0]], "#e8793f", 3) + disc(.8, .78, .05, .07, "#e6b84a")],
+  yaoya: [() => box(.16, .12, 0, .68, .5, .46, "#f3ead8", "#5f8f6a") + faceL(.24, .62, .02, .52, .28, "#6b5842") + [0, 1, 2, 3, 4, 5].map(i => poly([[.12 + i * .127, .62, .46], [.12 + (i + 1) * .127, .62, .46], [.12 + (i + 1) * .127, .84, .32], [.12 + i * .127, .84, .32]], i % 2 ? "#ffffff" : "#3f9d63")).join("")
+      + box(.2, .74, 0, .26, .16, .12, "#b98a56", "#e5533f") + box(.52, .74, 0, .26, .16, .12, "#b98a56", "#f0a03c") + disc(.3, .8, .15, .03, "#ff7a62") + disc(.4, .84, .15, .03, "#ff7a62") + disc(.6, .8, .15, .03, "#ffc05c") + disc(.7, .84, .15, .03, "#ffc05c"),
+    () => box(.12, .1, 0, .76, .62, .86, "#f6eee0", "#d9c7a6") + winL(.16, .72, .5, .68, .32, 3, 1, GL) + winR(.88, .14, .5, .54, .32, 2, 1, GD) + winL(.16, .72, .04, .68, .3, 2, 1, "#ffdf9c") + poly([[.1, .72, .46], [.9, .72, .46], [.9, .9, .34], [.1, .9, .34]], "#3f9d63") + winR(.88, .14, .06, .54, .34, 2, 1, "#ffdf9c")
+      + box(.28, .3, .86, .42, .08, .24, "#3f9d63") + textL(.49, .38, .92, 10, "食堂") + tree(.2, .94, .6) + tree(.82, .94, .6)],
+  sento: [() => cyl(.22, .16, 0, .055, 1.25, "#b7b0a6") + steam(.22, .16, 1.3) + box(.14, .2, 0, .7, .56, .42, "#f4ecdc") + winR(.84, .24, .08, .48, .3, 2, 1, "#ffe3a6") + gable(.06, .12, .42, .84, .72, .36, "#f4ecdc", "#3d5a80") + faceL(.3, .765, 0, .38, .36, "#5b4632") + faceL(.28, .77, .16, .42, .2, "#d8483e") + textL(.49, .77, .19, 10, "ゆ")],
+  gym: [() => box(.12, .14, 0, .76, .68, .56, "#5d7290", "#8ba0bd") + winL(.16, .82, .04, .68, .42, 4, 1, GL) + winR(.88, .18, .04, .6, .5, 3, 1, GD) + box(.16, .2, .56, .16, .14, .08, "#c3cfdd") + box(.26, .5, .56, .5, .08, .28, "#e8793f") + textL(.51, .58, .62, 12, "ジム"),
+    () => box(.04, .12, 0, .92, .76, .42, "#e7ecf2") + winL(.08, .88, .06, .84, .3, 6, 1, GL) + winR(.96, .16, .04, .68, .34, 3, 1, GD) + vault(.02, .1, .42, .96, .8, .46, "#e58a4a") + faceL(.38, .885, 0, .24, .3, "#34506e")],
+  clinic: [() => box(.18, .18, 0, .64, .58, .5, "#fbfdfd", "#8fd0c0") + winL(.22, .76, .08, .3, .34, 1, 1, GL) + faceL(.58, .76, 0, .18, .34, "#6fae9f") + winR(.82, .22, .1, .5, .34, 2, 1, GD) + box(.34, .5, .5, .32, .07, .32, "#ffffff") + cross(.5, .575, .66, .22, "#2fa98a") + tree(.2, .94, .6) + tree(.86, .92, .55),
+    () => box(.1, .08, 0, .56, .5, 1.25, "#f4f8fa", "#cfdde4") + winL(.13, .58, .1, .5, .86, 3, 3, GL) + winR(.66, .1, .1, .46, 1.05, 2, 4, GD) + cross(.38, .582, 1.09, .24, "#2fa98a") + box(.3, .4, 0, .6, .48, .5, "#ffffff", "#8fd0c0") + winL(.34, .88, .22, .52, .24, 4, 1, GL) + winR(.9, .44, .08, .4, .36, 2, 2, GD) + faceL(.5, .882, 0, .2, .2, "#6fae9f"),
+    () => box(.04, .04, 0, .5, .46, 1.9, "#eef4f8", "#cfdde4") + winL(.07, .5, .1, .44, 1.42, 3, 6, GL) + winR(.54, .06, .1, .42, 1.7, 2, 7, GD) + cross(.29, .502, 1.7, .26, "#2fa98a") + disc(.29, .27, 1.9, .16, "#2fa98a") + disc(.29, .27, 1.9, .11, "none", 'stroke="#fff" stroke-width="2"') + box(.5, .18, 0, .46, .42, 1.3, "#f7fafc", "#cfdde4") + winL(.53, .6, .1, .4, 1.1, 3, 5, GL) + winR(.96, .2, .1, .38, 1.1, 2, 5, GD)
+      + box(.14, .52, 0, .74, .4, .5, "#ffffff", "#8fd0c0") + winL(.18, .92, .22, .66, .22, 5, 1, GL) + winR(.88, .56, .08, .32, .36, 2, 1, GD) + faceL(.4, .922, 0, .22, .2, "#6fae9f")],
+  pool: [() => flat(.03, .03, .94, .94, "#e6edf0") + flat(.2, .28, .72, .62, "#8fb9c8") + flat(.22, .31, .7, .59, "#35b5e0") + [.45, .6, .75].map(y => line([[.24, y, 0], [.9, y, 0]], "#ffffff", 1.6, 'stroke-dasharray="4 3"')).join("") + box(.06, .05, 0, .8, .16, .34, "#ffffff", "#4a86e8") + winL(.1, .21, .06, .72, .24, 5, 1, GL) + line([[.12, .4, 0], [.12, .4, .4]], "#c9d3da", 3) + disc(.12, .4, .42, .06, "#e8793f")],
+  stadium: [() => [[.04, .04]].map(([x, y]) => line([[x, y, .3], [x, y, 1.05]], "#8b99a7", 2.4) + disc(x, y, 1.08, .045, "#ffe9a0")).join("") + cyl(.5, .5, 0, .49, .42, "#d7e0e8") + disc(.5, .5, .42, .49, "#f2f6f9") + disc(.5, .5, .4, .45, "#5b8def") + disc(.5, .5, .36, .37, "#3f6fca") + disc(.5, .5, .3, .31, "#d4785a") + disc(.5, .5, .3, .25, "#6cc07a") + line([[.5, .3, .3], [.5, .7, .3]], "#ffffff", 1.4) + disc(.5, .5, .3, .06, "none", 'stroke="#fff" stroke-width="1.4"')
+    + [[.06, .94], [.94, .06]].map(([x, y]) => line([[x, y, .3], [x, y, 1.05]], "#8b99a7", 2.4) + disc(x, y, 1.08, .045, "#ffe9a0")).join("")],
+  onsen: [() => flat(.03, .03, .94, .94, "#cfc3a5") + box(.1, .06, 0, .74, .3, .36, "#e9d9b8") + winL(.16, .36, .06, .6, .24, 3, 1, "#ffe3a6") + gable(.04, 0, .36, .86, .42, .3, "#e9d9b8", "#6b4a3a") + disc(.5, .7, 0, .28, "#8c8a84") + disc(.5, .7, .03, .23, "#7fd3d8") + [[.26, .62], [.32, .9], [.58, .95], [.78, .74]].map(([x, y]) => disc(x, y, .04, .055, "#a9a69e")).join("") + steam(.42, .68, .1) + steam(.64, .74, .1) + tree(.92, .46, .8) + tree(.1, .9, .7)],
+};
+const GAP = .26, STEP = 1 + GAP;
+const thumb = (k, lv) => `<svg class="bthumb" viewBox="-64 -74 128 138" aria-hidden="true">${ART[k][lv - 1]()}</svg>`;
+function townSvg(g) {
+  const t = twn(g), n = sideOf(g), L = n * STEP + GAP, at = {}; t.b.forEach(b => at[b.at] = b);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches, mid = i => i * STEP + GAP / 2, dash = 'stroke-dasharray="5 6"';
+  let back = poly([[0, L, 0], [L, L, 0], [L, L, -.16], [0, L, -.16]], "var(--soil)") + poly([[L, 0, 0], [L, L, 0], [L, L, -.16], [L, 0, -.16]], "var(--soil2)") + flat(0, 0, L, L, "var(--road)");
+  for (let i = 0; i <= n; i++) back += line([[mid(i), .1], [mid(i), L - .1]], "var(--lane)", 1.2, dash) + line([[.1, mid(i)], [L - .1, mid(i)]], "var(--lane)", 1.2, dash);
+  const cells = PLOTS.slice(0, n * n).map(([x, y], i) => ({ i, x: x * STEP + GAP, y: y * STEP + GAP, b: at[i] })).sort((a, b) => a.x + a.y - b.x - b.y);
+  back += cells.map(c => flat(c.x, c.y, 1, 1, c.b ? "var(--grass)" : "var(--plot)")).join("");
+  // 歩く人：道の真ん中を行ったり来たり
+  const cols = ["#e8793f", "#4a86e8", "#d9708f", "#c79a1e", "#8f73e0"];
+  const folk = [...Array(Math.min(14, Math.ceil(t.people / 5)))].map((_, i) => {
+    const k = mid(i % (n + 1)), a = i % 2 ? [k, .2] : [.2, k], b = i % 2 ? [k, L - .2] : [L - .2, k], p = pt(IP(...a)), q = pt(IP(...b)), f = (i * .37 + .2) % 1;
+    const here = still ? ` transform="translate(${pt(IP(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))})"` : "";
+    const move = still ? "" : `<animateMotion dur="${14 + (i * 5) % 11 + n * 3}s" begin="-${(i * 3.7 + 1).toFixed(1)}s" repeatCount="indefinite" path="M${p}L${q}L${p}"/>`;
+    return `<g${here}><ellipse rx="3.4" ry="1.6" fill="#000" opacity=".2"/><rect x="-2.4" y="-9" width="4.8" height="8.6" rx="2.2" fill="${cols[i % 5]}"/><circle cy="-11.5" r="2.7" fill="#f3cfa8"/>${move}</g>`;
+  }).join("");
+  const things = cells.map(c => {
+    const [a, b] = IP(c.x, c.y), name = c.b ? TOWN[g].builds[c.b.k][c.b.lv - 1].n : "あき地", [cx, cy] = IP(.5, .5);
+    return `<g class="plot" data-plot="${c.i}" tabindex="0" role="button" aria-label="${name}" transform="translate(${a.toFixed(1)} ${b.toFixed(1)})">${flat(0, 0, 1, 1, "transparent")}
+      ${c.b ? `<g class="bld">${ART[c.b.k][c.b.lv - 1]()}</g>` : poly([[.1, .1], [.9, .1], [.9, .9], [.1, .9]], "none", 'stroke="var(--lane)" stroke-width="1.6" stroke-dasharray="5 5"') + `<path d="M${cx - 8} ${cy}h16M${cx} ${cy - 8}v16" stroke="var(--muted)" stroke-width="2.4" stroke-linecap="round"/>`}
+      ${moving != null ? poly([[0, 0], [1, 0], [1, 1], [0, 1]], "none", `stroke="${moving === c.i ? "var(--gold)" : "var(--accent)"}" stroke-width="${moving === c.i ? 5 : 2.5}"`) : ""}</g>`;
+  }).join("");
+  const top = t.b.some(b => b.k === "clinic" && b.lv > 1 || b.k === "sento") ? 92 : 50;
+  return `<svg class="town" id="townSvg" viewBox="${-L * 60 - 4} ${-top} ${L * 120 + 8} ${L * 60 + top + 16}" aria-label="${GOAL[g].s}の地区の街">${back}${folk}${things}</svg>`;
+}
+function renderDistrict(g) {
+  const t = twn(g), cap = capOf(g), r = rankOf(g), next = LAND.find(([p]) => p > t.people), prev = LAND.filter(([p]) => p <= t.people).pop()[0], left = aims.some(a => a.goal === g && !a.achievedOn);
+  $("townBox").innerHTML = `<div class="thead" style="--gc:${GOAL[g].c}"><button type="button" data-town="back">‹ 一覧</button><b>${GOAL[g].s}の地区</b><span class="rank">${RANKS[r]}</span></div>
+    ${trial ? `<div class="backup"><span>お試し中。ここで建てたものは残らない</span><button type="button" data-town="trialEnd">お試しをやめる</button></div>` : ""}
+    <div class="tstat"><div><small>トークン</small><b>${townTokens(g).toLocaleString()}</b></div><div><small>人 / 住める人</small><b>${t.people}<i> / ${cap}</i></b></div><div><small>建物</small><b>${t.b.length}</b></div></div>
+    <div class="tmap">${moving != null ? `<div class="mvbar"><span>移す先の区画を押す</span><button type="button" data-town="moveEnd">やめる</button></div>` : ""}${townSvg(g)}</div>
+    <div class="tnext"><span>${next ? `あと ${next[0] - t.people}人で土地が広がる` : "土地はここまで広がった"}</span><i style="--p:${next ? (t.people - prev) / (next[0] - prev) : 1}"></i>${t.people >= cap ? `<span>満員。建物を建てると、住める人が増える</span>` : ""}</div>
+    <div class="btns"><button type="button" class="pri" data-town="build">建てる</button><button type="button" class="pri" data-town="acts">施策</button></div>
+    ${trial ? "" : `<button type="button" class="trybtn" data-town="trial">お試しで建ててみる（トークン5,000・残らない）</button>`}
+    <p class="hint">${trial ? "お試しの格は「村」。下の目標はお試しには効かない。" : r < RANKS.length - 1 ? `下の目標を${left ? "" : "足して"}達成すると、格が「${RANKS[r + 1]}」に上がり、建てられるものが増える。` : "格はいちばん上の「都市」。"}</p>`;
+}
+const keepTown = () => { if (!trial) { store("town", town); store("log", log); } };
+function pay(g, c, e) { if (trial) trial.tokens -= c; else log.push({ at: stamp(), goals: [g], cost: c, date: todayS(), ...e }); }
+// 建てた・開いた直後の取り消し：街を前の形に戻し、記録には戻した行を足す
+function townUndo(g, before, c, name) {
+  const was = trial;
+  return () => { if (was !== trial) return; const b = JSON.parse(before); if (trial) trial.t = b; else town[g] = b; moving = null; pay(g, -c, { type: "townundo", name }); keepTown(); render(); };
+}
+const lockText = (x, r, tok) => (x.rank || 0) > r ? `格「${RANKS[x.rank]}」から` : x.c > tok ? `あと${(x.c - tok).toLocaleString()}` : "";
+const buyBtn = (attr, x, r, tok, word, stop) => { const l = stop || lockText(x, r, tok); return `<button type="button" class="buy" ${attr} ${l ? "disabled" : ""}><b>${x.c.toLocaleString()}</b><small>${l || word}</small></button>`; };
+const closeBtn = `<button type="button" data-close>閉じる</button>`;
+function openTownSheet(g, html) {
+  openSheet(html);
+  sheet.querySelector("[data-close]").onclick = closeSheet;
+  sheet.querySelectorAll("[data-policy]").forEach(b => b.onclick = () => holdAct(g, b.dataset.policy));
+}
+function openBuild(g, plot) {
+  const t = twn(g), r = rankOf(g), tok = townTokens(g), n = sideOf(g), free = plot ?? PLOTS.slice(0, n * n).findIndex((_, i) => !t.b.some(b => b.at === i));
+  const rows = Object.entries(TOWN[g].builds).map(([k, lv]) => {
+    const b = t.b.find(x => x.k === k), x = lv[b ? b.lv : 0]; if (!x || (b && plot != null)) return "";   // あき地を押したときは、新しく建てるものだけ
+    return `<li>${thumb(k, b ? b.lv + 1 : 1)}<span><b>${x.n}</b><small>${b ? `${lv[b.lv - 1].n}を育てる・` : ""}住める人 +${x.cap - (b ? lv[b.lv - 1].cap : 0)}</small></span>${buyBtn(`data-buy="${k}"`, x, r, tok, b ? "育てる" : "建てる", !b && free < 0 ? "あき地がない" : "")}</li>`;
+  }).join("");
+  openTownSheet(g, `<h3>建てる</h3><p class="hint">${GOAL[g].s}のトークン <b>${tok.toLocaleString()}</b>。建物を建てると、住める人が増える。</p>${rows ? `<ul class="shop">${rows}</ul>` : "<p>今の格で建てられるものは、全部建てた。</p>"}<div class="btns">${closeBtn}</div>`);
+  sheet.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => buildIt(g, b.dataset.buy, free));
+}
+function openActs(g) {
+  const t = twn(g), r = rankOf(g), tok = townTokens(g), room = capOf(g) - t.people;
+  openTownSheet(g, `<h3>施策</h3><p class="hint">${GOAL[g].s}のトークン <b>${tok.toLocaleString()}</b>。施策をすると人が来る。今はあと <b>${room}人</b> 住める。</p><ul class="shop noimg">${TOWN[g].acts.map(a => {
+    const did = a.once && t.once[a.k];
+    return `<li><span><b>${a.n}</b><small>人 +${a.p}・${a.once ? "1回だけ" : "何度でも"}${!did && room > 0 && room < a.p ? `（今は ${room}人だけ入れる）` : ""}</small></span>${did ? `<em>済</em>` : buyBtn(`data-policy="${a.k}"`, a, r, tok, "する", room <= 0 ? "満員" : "")}</li>`;
+  }).join("")}</ul><div class="btns">${closeBtn}</div>`);
+}
+function openPlot(g, i) {
+  const b = twn(g).b.find(x => x.at === i); if (!b) return openBuild(g, i);
+  const lv = TOWN[g].builds[b.k], now = lv[b.lv - 1], x = lv[b.lv];
+  openTownSheet(g, `<h3>${now.n}</h3><div class="bone">${thumb(b.k, b.lv)}${x ? `<i>→</i>${thumb(b.k, b.lv + 1)}` : ""}</div><p class="hint">住める人 +${now.cap}・${wa(b.on)} に${b.lv > 1 ? "ここまで育てた" : "建てた"}</p>
+    ${x ? `<ul class="shop noimg"><li><span><b>${x.n}に育てる</b><small>住める人 +${x.cap - now.cap}</small></span>${buyBtn(`data-buy="${b.k}"`, x, rankOf(g), townTokens(g), "育てる")}</li></ul>` : ""}
+    <div class="btns">${closeBtn}<button type="button" id="plotMove">場所を移す</button></div>`);
+  const up = sheet.querySelector("[data-buy]"); if (up) up.onclick = () => buildIt(g, b.k, i);
+  $("plotMove").onclick = () => { closeSheet(); moving = i; render(); };
+}
+function buildIt(g, k, at) {
+  const t = twn(g), before = JSON.stringify(t), b = t.b.find(x => x.k === k), x = TOWN[g].builds[k][b ? b.lv : 0], cap0 = capOf(g);
+  if (!x || (!b && at < 0) || lockText(x, rankOf(g), townTokens(g))) return;
+  if (b) { b.lv++; b.on = todayS(); at = b.at; } else t.b.push({ k, lv: 1, at, on: todayS() });
+  pay(g, x.c, { type: "build", name: x.n, b: k, lv: b ? b.lv : 1 }); keepTown(); closeSheet(); render();
+  const undo = townUndo(g, before, x.c, x.n), msg = `${x.n}が完成！ 住める人 +${capOf(g) - cap0}`;
+  construct(at, () => toast(msg, undo));
+}
+function construct(at, done) {   // 工事の演出：キャラが来て、土けむりの中から建物がせり上がる
+  const p = document.querySelector(`[data-plot="${at}"]`), bld = p?.querySelector(".bld"); if (!bld) return done();
+  const m = $("townSvg").getBoundingClientRect(); if (m.top < 60 || m.bottom > innerHeight - 60) $("townSvg").scrollIntoView({ block: "center" });
+  bld.classList.add("rise"); play("build");
+  const r = p.querySelector("polygon").getBoundingClientRect(), x = r.left + r.width / 2, y = r.bottom, half = 62;
+  const img = add(Object.assign(document.createElement("img"), { className: "fx worker", src: pick(2), alt: "" }), 1900);
+  img.style.left = Math.min(innerWidth - half, Math.max(half, x)) + "px"; img.style.top = y + 8 + "px";
+  for (let i = 0; i < 9; i++) {
+    const d = add(Object.assign(document.createElement("div"), { className: "fx dust" }), 2100);
+    d.style.cssText = `left:${x + (Math.random() - .5) * r.width}px;top:${r.top + r.height * (.4 + Math.random() * .6)}px;animation-delay:${(i * .13).toFixed(2)}s`;
+  }
+  setTimeout(() => { play("built"); sparks(x, r.top); done(); }, 1650);
+}
+function sparks(x, y) {
+  const cs = ["#ffd45a", "#e58a6a", "#7cc38a", "#7fb2e5", "#e07aae"];
+  for (let i = 0; i < 16; i++) {
+    const a = Math.PI * 2 * i / 16, s = add(Object.assign(document.createElement("div"), { className: "fx spark" }), 900);
+    s.style.cssText = `left:${x}px;top:${y}px;background:${cs[i % 5]};--dx:${(Math.cos(a) * 70).toFixed(0)}px;--dy:${(Math.sin(a) * 52 - 22).toFixed(0)}px`;
+  }
+}
+function holdAct(g, k) {
+  const t = twn(g), a = TOWN[g].acts.find(x => x.k === k), before = JSON.stringify(t), side = sideOf(g), n = Math.min(a.p, capOf(g) - t.people);
+  if (n <= 0 || (a.once && t.once[k]) || lockText(a, rankOf(g), townTokens(g))) return;
+  t.people += n; if (a.once) t.once[k] = todayS();
+  pay(g, a.c, { type: "policy", name: a.n, p: k, people: n }); keepTown(); closeSheet(); render();
+  const grew = sideOf(g) > side, m = $("townSvg"); if (grew) m.classList.add("grow"); play(grew ? "fanfare" : "built");
+  const r = m.getBoundingClientRect(), x = innerWidth / 2, y = Math.max(160, Math.min(innerHeight - 160, r.top + r.height * .6));
+  const img = add(Object.assign(document.createElement("img"), { className: "fx pop", src: pick(3), alt: "" }), 1000); img.style.left = x + "px"; img.style.top = y + "px";
+  const p = add(Object.assign(document.createElement("div"), { className: "fx plus", textContent: `人 +${n}` }), 900); p.style.left = x + 80 + "px"; p.style.top = y - 50 + "px"; sparks(x, y - 50);
+  toast(`「${a.n}」で人 +${n}${grew ? "。土地が広がった！" : ""}`, townUndo(g, before, a.c, a.n));
+}
+function movePlot(g, to) {
+  const t = twn(g), from = moving, a = t.b.find(x => x.at === from), c = t.b.find(x => x.at === to); moving = null;
+  if (a && to !== from) { if (c) c.at = from; a.at = to; $("toast").hidden = true; undoFn = null; keepTown(); play("pop"); }   // 移したあとに前の取り消しを押すと場所まで戻ってしまうので、取り消しは閉じる
+  render();
+}
+function leaveTown() { trial = null; moving = null; $("toast").hidden = true; undoFn = null; }
+function openDistrict(g) {
+  if (!TOWN[g]) return toast(`${GOAL[g].s}の街はこれから。まず健康の地区で試す`);
+  district = g; moving = null; render(); scrollTo(0, 0);
+}
+let heldPlot = false, holdTimer, holdAt = [0, 0];
+$("townBox").addEventListener("click", e => {
+  const p = e.target.closest("[data-plot]"), b = e.target.closest("[data-town]"), g = district;
+  if (p) { if (heldPlot) { heldPlot = false; return; } const i = +p.dataset.plot; return moving != null ? movePlot(g, i) : openPlot(g, i); }
+  const act = b?.dataset.town;
+  if (act === "build") return openBuild(g);
+  if (act === "acts") return openActs(g);
+  if (act === "back") { leaveTown(); district = 0; render(); scrollTo(0, 0); }
+  if (act === "moveEnd") { moving = null; render(); }
+  if (act === "trialEnd") { leaveTown(); render(); }
+  if (act === "trial") { leaveTown(); trial = { t: normTown({})[g], tokens: 5000, rank: 1 }; render(); }
+});
+$("townBox").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-plot]")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
+// 長押しでも場所を移せる
+$("townBox").addEventListener("pointerdown", e => {
+  heldPlot = false; clearTimeout(holdTimer); holdAt = [e.clientX, e.clientY];
+  const p = e.target.closest("[data-plot]"); if (!p || moving != null || !p.querySelector(".bld")) return;
+  holdTimer = setTimeout(() => { heldPlot = true; moving = +p.dataset.plot; play("select"); render(); }, 500);
+});
+["pointerup", "pointercancel"].forEach(n => document.addEventListener(n, () => { clearTimeout(holdTimer); if (heldPlot) setTimeout(() => heldPlot = false, 60); }));
+$("townBox").addEventListener("pointermove", e => { if (Math.hypot(e.clientX - holdAt[0], e.clientY - holdAt[1]) > 8) clearTimeout(holdTimer); });
+$("townBox").addEventListener("contextmenu", e => { if (e.target.closest("[data-plot]")) e.preventDefault(); });
+
 // ---- 音（WebAudio で作る。ファイルなし） ----
 let ac;
 function ctx() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== "running") ac.resume(); return ac; }
@@ -832,6 +1123,8 @@ const SE = {
   pop() { tone(380, 980, .09, "sine", .35); },
   coin(at = .07) { tone(988, 988, .07, "square", .08, at); tone(1319, 1319, .22, "square", .08, at + .07); },
   rumble() { noise(1.1, .5); tone(70, 50, 1, "sawtooth", .06); },
+  build() { noise(1.5, .35); [0, .28, .56, .84, 1.12, 1.4].forEach((at, i) => tone(i % 2 ? 300 : 240, 120, .07, "square", .09, at)); },   // トンカン
+  built() { [659, 880, 1175].forEach((f, i) => tone(f, f, i === 2 ? .4 : .1, "triangle", .2, i * .09)); },
   fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, i === 3 ? .7 : .16, "triangle", .22, i * .13)); [659, 784, 1047, 1319].forEach((f, i) => tone(f, f, .5, "square", .04, .52 + i * .03)); },
 };
 let played = 0;
@@ -889,7 +1182,7 @@ function flyCoins(x, y, n, spread) {
     setTimeout(() => { c.style.opacity = 0; bumpCoin(); if (i % 2 === 0 && n > 1) play("coin", 0); }, 720 + i * 60);
   }
 }
-function celebrate(tier, x, y, n, small, label) {   // ティア3＝ポン、2＝重機が走る、1（目標の達成）＝レア
+function celebrate(tier, x, y, n, small, label, sub) {   // ティア3＝ポン、2＝重機が走る、1（目標の達成）＝レア
   if (tier === 3) {
     play("pop"); play("coin");
     const img = add(Object.assign(document.createElement("img"), { className: "fx pop" + (small ? " small" : ""), src: pick(3), alt: "" }), 1000);
@@ -906,7 +1199,7 @@ function celebrate(tier, x, y, n, small, label) {   // ティア3＝ポン、2�
   } else {
     play("fanfare");
     const st = document.createElement("div"); st.className = "stage t3"; st.setAttribute("role", "dialog"); st.setAttribute("aria-label", "目標を達成した");
-    st.innerHTML = `<div class="rays"></div><div class="rare"><b>達成！</b><img src="${pick(1)}" alt=""><span>${esc(label || "")}</span><small>特別な建物・施策が解放される（街の画面はこれから）／タップで閉じる</small></div>`;
+    st.innerHTML = `<div class="rays"></div><div class="rare"><b>達成！</b><img src="${pick(1)}" alt=""><span>${esc(label || "")}</span><small>${sub ? esc(sub) + "／" : ""}タップで閉じる</small></div>`;
     const colors = ["#ffd45a", "#e58a6a", "#7cc38a", "#7fb2e5", "#e07aae", "#fff"];
     for (let i = 0; i < 70; i++) {
       const c = document.createElement("i"); c.className = "conf";
@@ -1018,6 +1311,7 @@ $("addForm").addEventListener("submit", e => {
 // ---- 操作 ----
 document.addEventListener("click", e => {
   const sc = e.target.closest("[data-screen]");
+  if (sc && district) { leaveTown(); district = 0; }   // 下のメニューを押したら、地区の画面から出る
   if (sc) { screen = sc.dataset.screen; store("screen", screen); renderDay.scrolled = false; render(); scrollTo(0, 0); return; }
   const vb = e.target.closest("#viewSeg button");
   if (vb) { view = vb.dataset.v; store("view", view); render(); return; }
@@ -1259,7 +1553,7 @@ function dependsOn(id, target, seen = new Set()) {
 
 // ---- 書き出し（バックアップ）。app の名前「タスク街」は、前に書き出したファイルや第2版で読めるように変えない ----
 async function exportData() {
-  const text = JSON.stringify({ app: "タスク街", v: 3, at: stamp(), tasks, aims, log, cats, conf, dayTimes, health }, null, 1), name = `TaskTown_${todayS()}.json`;
+  const text = JSON.stringify({ app: "タスク街", v: 4, at: stamp(), tasks, aims, log, cats, conf, dayTimes, health, town }, null, 1), name = `TaskTown_${todayS()}.json`;
   const done = () => { store("lastExport", todayS()); if (!$("sheetWrap").hidden) closeSheet(); render(); toast("書き出した"); };
   const file = new File([text], name, { type: "application/json" });
   if (/iPhone|iPad|Android/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {   // スマホは共有の画面から「"ファイル"に保存」や OneDrive へ
@@ -1331,7 +1625,7 @@ function openWipe() {
     <div class="btns"><button type="button" id="wpNo">やめる</button><button type="button" class="danger" id="wpYes">全部消す</button></div>`);
   $("wpNo").onclick = closeSheet;
   $("wpYes").onclick = () => {
-    tasks = []; aims = []; log = []; health = {}; dayTimes = {}; expanded.clear(); cats = ["勉強", "仕事", "家", "買い物", "ほか"]; tab = "";
+    tasks = []; aims = []; log = []; health = {}; dayTimes = {}; leaveTown(); town = normTown({}); store("town", town); expanded.clear(); cats = ["勉強", "仕事", "家", "買い物", "ほか"]; tab = "";
     store("tab", tab); store("noSample", true); store("wsTasks", true);   // 次に開いたときに、見本や「起きる・寝る」を勝手に入れない
     save(); closeSheet(); render(); toast("全部消した");
   };
@@ -1384,6 +1678,7 @@ $("importFile").addEventListener("change", async e => {
   $("impYes").onclick = () => {
     tasks = d.tasks.map(normTask); log = d.log; aims = (d.aims || []).map(normAim); if (Array.isArray(d.cats) && d.cats.length) cats = d.cats;
     if (d.conf) conf = d.conf; if (d.dayTimes) dayTimes = d.dayTimes; if (d.health) health = d.health;
+    leaveTown(); town = normTown(d.town); store("town", town);   // town は v:4 から
     save(); closeSheet(); render(); toast("読み込んだ");
   };
 });
