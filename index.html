@@ -893,7 +893,8 @@ function celebrate(tier, x, y, n, small, label) {   // ティア3＝ポン、2�
   if (tier === 3) {
     play("pop"); play("coin");
     const img = add(Object.assign(document.createElement("img"), { className: "fx pop" + (small ? " small" : ""), src: pick(3), alt: "" }), 1000);
-    img.style.left = x + "px"; img.style.top = y + "px";
+    const half = (small ? 84 : 120) * .56 + 4;   // 端のボタンでも絵が切れないように
+    img.style.left = Math.min(innerWidth - half, Math.max(half, x)) + "px"; img.style.top = y + "px";
     const p = add(Object.assign(document.createElement("div"), { className: "fx plus", textContent: "+" + n }), 900);
     p.style.left = x + 50 + "px"; p.style.top = y - 30 + "px";
     flyCoins(x, y, 1, 0);
