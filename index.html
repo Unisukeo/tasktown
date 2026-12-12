@@ -64,7 +64,7 @@ header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, va
 .tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
 .tabs button[aria-pressed="true"]::after { transform: scaleX(1); }   /* タブ切り替え（下線が滑る） */
 
-main { max-width: 720px; margin: 0 auto; padding: 14px max(12px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom, 0px) + 150px); }
+main { overflow-x: clip; max-width: 720px; margin: 0 auto; padding: 14px max(12px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom, 0px) + 150px); }
 nav.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: color-mix(in srgb, var(--panel) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); display: flex; justify-content: center; padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 4px); }
 nav.bottom button { position: relative; flex: 1; max-width: 220px; min-height: 54px; border: 0; background: none; cursor: pointer; font-size: 15px; font-weight: 700; color: var(--muted); letter-spacing: .2em; }
 nav.bottom button::before { content: ""; position: absolute; top: -1px; left: 30%; right: 30%; height: 2px; background: var(--accent); box-shadow: var(--glow); transform: scaleX(0); transition: transform .25s; }
@@ -809,7 +809,7 @@ function openAim(a) {
 
 // ---- 音（WebAudio で作る。ファイルなし） ----
 let ac;
-function ctx() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; }
+function ctx() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== "running") ac.resume(); return ac; }
 function tone(f0, f1, dur, type = "sine", vol = .25, at = 0) {
   const a = ctx(), t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
@@ -824,12 +824,24 @@ function noise(dur, vol = .2) {
   s.connect(f).connect(g).connect(a.destination); s.start();
 }
 const SE = {
+  tap() { tone(720, 520, .05, "triangle", .16); },                                       // ふつうのボタン
+  select() { tone(880, 1040, .045, "sine", .16); },                                      // 切り替え・選ぶ
+  open() { tone(420, 700, .09, "sine", .15); tone(840, 1050, .07, "sine", .06, .04); },  // 下から画面が出る
+  back() { tone(560, 340, .08, "sine", .15); },                                          // 閉じる・やめる・外す
   pop() { tone(380, 980, .09, "sine", .35); },
   coin(at = .07) { tone(988, 988, .07, "square", .08, at); tone(1319, 1319, .22, "square", .08, at + .07); },
   rumble() { noise(1.1, .5); tone(70, 50, 1, "sawtooth", .06); },
   fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, i === 3 ? .7 : .16, "triangle", .22, i * .13)); [659, 784, 1047, 1319].forEach((f, i) => tone(f, f, .5, "square", .04, .52 + i * .03)); },
 };
-const play = (name, ...a) => { if (sound) try { SE[name](...a); } catch (e) {} };
+let played = 0;
+const play = (name, ...a) => { played++; if (sound) try { SE[name](...a); } catch (e) {} };
+// ボタンを押した音。押した先で別の音（済・達成・画面が出る）が鳴ったときは、重ねない
+document.addEventListener("click", e => {
+  const b = e.target.closest?.("button, input[type=checkbox]"); if (!b || !sound) return;
+  try { ctx(); } catch (err) {}   // iPhone は、押したその場でないと音を始められない
+  const n = played, kind = /^(閉じる|やめる|×|外す)$/.test(b.textContent.trim()) ? "back" : b.hasAttribute("aria-pressed") ? "select" : "tap";
+  setTimeout(() => { if (played === n) play(kind); }, 0);
+}, true);
 
 // ---- 演出 ----
 const recent = {};
@@ -1105,7 +1117,7 @@ function reorder(ids) {   // 見えている分の並びを、全体の並びの
 
 // ---- 下から出る画面 ----
 const sheet = $("sheet"), wrap = $("sheetWrap");
-function openSheet(html) { sheet.innerHTML = html; wrap.hidden = false; }
+function openSheet(html) { if (wrap.hidden) play("open"); sheet.innerHTML = html; wrap.hidden = false; }
 function closeSheet() { wrap.hidden = true; sheet.innerHTML = ""; }
 wrap.addEventListener("click", e => { if (e.target === wrap) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !wrap.hidden) closeSheet(); });
@@ -1280,10 +1292,13 @@ function openSettings() {
       <span class="hint">${Object.keys(art).length ? `${Object.keys(art).length}枚 入っている。` : "まだ入っていない（仮の顔で動く）。"}絵のファイル「TaskTown_絵.json」を選ぶと、この端末の中にしまう。</span>
       <div class="btns"><button type="button" id="artIn">絵を読み込む</button></div>
     </div>` : ""}
-    <div class="sec" id="trySec"><b>はじめからやり直す</b>
-      <div class="btns"><button type="button" class="danger" id="wipe">全部消す</button></div>
+    <div class="sec"><b>試すとき用</b>
+      <span class="hint">動きを試すためのモデルタスク（種類「見本」）を今日の分に入れる。自分のタスクはそのまま残る。</span>
+      <div class="btns"><button type="button" id="mdAdd">見本を入れる</button><button type="button" id="mdDel">見本だけ消す</button><button type="button" class="danger" id="wipe">全部消す</button></div>
     </div></div>`);
   if ($("artIn")) $("artIn").onclick = () => $("importFile").click();
+  $("mdAdd").onclick = () => { addModels(); closeSheet(); showModels(); };
+  $("mdDel").onclick = () => { removeModels(); save(); closeSheet(); render(); toast("見本を消した"); };
   $("wipe").onclick = openWipe;
   $("setClose").onclick = closeSheet;
   $("catAdd").onclick = () => { const v = $("catNew").value.trim(); if (!v) return; $("catList").insertAdjacentHTML("beforeend", `<div class="row" data-old=""><input class="txt" value="${esc(v)}"><button type="button" class="x" data-rmcat aria-label="外す">×</button></div>`); $("catNew").value = ""; };
@@ -1317,6 +1332,38 @@ function openWipe() {
   };
 }
 
+// モデルタスク（動きを試す用。id の頭は m_、種類は「見本」。#見本 を付けて開いても入る）
+const MODEL_CAT = "見本", isModel = id => String(id || "").startsWith("m_");
+function removeModels() {
+  tasks = tasks.filter(t => !isModel(t.id)); tasks.forEach(t => { if (isModel(t.aim)) t.aim = ""; t.after = t.after.filter(id => !isModel(id)); });
+  aims = aims.filter(a => !isModel(a.id)); log = log.filter(e => !isModel(e.id) && !isModel(e.aim));
+  if (!tasks.some(t => !t.deleted && t.cat === MODEL_CAT)) { cats = cats.filter(c => c !== MODEL_CAT); if (tab === MODEL_CAT) { tab = ""; store("tab", tab); } }
+}
+function addModels() {
+  removeModels();   // 何度入れても増えない（はじめの形に戻る）
+  const T = todayS(), Y = addDays(T, -1), ord0 = tasks.reduce((m, t) => Math.max(m, t.ord), -1) + 1; let n = 0;
+  const sub = (id, names) => names.map((name, i) => ({ id: `${id}_${i}`, name, done: false }));
+  const mk = (id, name, tier, goals, slot, x = {}) => tasks.push(normTask({ id: "m_" + id, name, tier, tv: 2, goals, slot, cat: MODEL_CAT, ord: ord0 + n++, created: Date.now(), date: x.rep ? "" : T, ...x }));
+  const daily = { t: "daily", days: [], weeks: [], n: 2 };
+  mk("water", "コップ1杯の水を飲む", 3, [3], 1);
+  mk("stretch", "朝のストレッチ", 3, [3], 1, { rep: daily, start: Y, time: { m: "at", from: "00:01", to: "" } });
+  mk("desk", "机の上を片付ける", 2, [4], 2);
+  mk("cycle", "友だちとサイクリング", 2, [1, 3, 5], 2, { memo: "3つの大目標に効くタスクの見本" });
+  mk("book", "図書館の本を返す", 3, [4], 3, { due: addDays(T, 1) });
+  mk("bill", "電気代を払う", 3, [4], 3, { date: Y });
+  mk("pack", "荷物を箱に詰める", 3, [4], 3);
+  mk("send", "荷物を送る", 3, [4, 5], 3, { after: ["m_pack"] });
+  mk("trip", "旅行の準備", 2, [1], 4, { subs: sub("trip", ["着替え", "充電器", "切符"]) });
+  mk("shop", "100円ショップで買い物", 2, [4], 4, { rep: daily, start: Y, kind: "pick", subs: sub("shop", ["電池", "ふせん"]),
+    shelf: [["電池", 4, true], ["ふせん", 3, false], ["洗剤", 2, false], ["クリップ", 1, false]].map(([name, k, always]) => ({ name, n: k, always })) });
+  mk("prog", "プログラミングの本を読む", 2, [1, 2], 5, { rep: daily, start: Y, kind: "vary", prog: { unit: "p.", last: 40 }, history: [{ date: Y, text: "第2章", from: 21, to: 40 }], aim: "m_app" });
+  mk("diary", "1行日記を書く", 3, [4], 5, { rep: daily, start: Y, time: { m: "win", from: "20:00", to: "23:59" } });
+  mk("phone", "布団の中でスマホを見る", 3, [3], 6, { rep: daily, start: Y });
+  aims.push(normAim({ id: "m_app", goal: 1, name: "自分のアプリを1本公開する（見本）", created: Date.now(), ord: aims.length }));
+  if (!cats.includes(MODEL_CAT)) cats.push(MODEL_CAT);
+  expanded.add("m_trip"); expanded.add("m_shop"); save();
+}
+function showModels() { screen = "cal"; view = "day"; cur = todayS(); tab = MODEL_CAT; store("screen", screen); store("view", view); store("tab", tab); render(); scrollTo(0, 0); toast("見本を入れた。上のタブ「見本」で見本だけ出る"); }
 $("importFile").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   let d; try { d = JSON.parse(await f.text()); } catch (err) { d = null; }
@@ -1338,6 +1385,7 @@ $("importFile").addEventListener("change", async e => {
 
 
 render();
+if (PUBLIC && !load("modelOnce", false)) { store("modelOnce", true); addModels(); showModels(); }   // スマホの版で1回だけ見本を入れる
 document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
 setInterval(() => { if (screen === "cal" && view === "day" && wrap.hidden && !drag && !sw) render(); }, 60000);   // 時刻を過ぎたものを赤くする
 }
