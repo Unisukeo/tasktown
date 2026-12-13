@@ -386,7 +386,7 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 <body>
 <header>
   <div class="bar">
-    <h1>TaskTown</h1>
+    <h1 id="appName">TaskTown</h1>
     <span class="today" id="today"></span>
     <span class="coin" id="coin" aria-label="トークン"><i></i><span id="coinN">0</span></span>
     <button class="icon-btn" id="snd" type="button" aria-pressed="true">音 オン</button>
@@ -1383,6 +1383,10 @@ function pick(tier) {
 }
 // 絵：PC では 絵/ のファイル。公開する版では、設定で読み込んだ絵（IndexedDB）を使い、まだなら仮の顔
 const FACE = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect x="30" y="40" width="140" height="120" rx="18" fill="#0017c1"/><rect x="66" y="80" width="14" height="28" fill="#fff"/><rect x="120" y="80" width="14" height="28" fill="#fff"/><path d="M78 128h44" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>');
+// アプリの名前：絵のファイルに入っていれば、それを使う。ホーム画面に追加するときの名前にもなる
+let appName = "TaskTown";
+function setName(n) { if (!n) return; appName = n; document.title = n; $("appName").textContent = n; document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute("content", n); }
+if (PUBLIC) setName(load("appName", ""));
 const artKey = path => path.replace(/^.*\//, "").replace(/\.png$/, "");
 const ART_KEYS = [...Object.values(TIERS).flatMap(t => t.imgs.map(artKey)), "icon"];   // icon はホーム画面のアイコン
 let art = {};   // {絵の名前: 表示用の URL}
@@ -1392,15 +1396,17 @@ async function readArt() {
   const db = await artDb();
   const got = await new Promise((ok, ng) => { const r = db.transaction("art").objectStore("art").get("pack"); r.onsuccess = () => ok(r.result || {}); r.onerror = () => ng(r.error); });
   db.close(); Object.values(art).forEach(u => URL.revokeObjectURL(u)); art = {};
+  if (got.name) { setName(got.name); store("appName", got.name); delete got.name; }
   for (const [k, v] of Object.entries(got)) art[k] = URL.createObjectURL(new Blob([v], { type: "image/png" }));   // iPhone では Blob より ArrayBuffer のほうが確かにしまえる
   // ホーム画面のアイコン：公開するところには置けない絵なので、しまった絵をこの端末の中でアイコンとして渡す（ホーム画面に追加するときに Safari が見る）
   const link = document.querySelector('link[rel="apple-touch-icon"]');
   if (got.icon && link) link.href = "data:image/png;base64," + btoa(Array.from(new Uint8Array(got.icon), b => String.fromCharCode(b)).join(""));
 }
-async function saveArt(pics) {   // pics: {名前: base64 の PNG}
+async function saveArt(pics, name) {   // pics: {名前: base64 の PNG}、name: アプリの名前
   const pack = {};
   for (const k of ART_KEYS) if (typeof pics[k] === "string") pack[k] = Uint8Array.from(atob(pics[k]), c => c.charCodeAt(0)).buffer;
   const n = Object.keys(pack).length; if (!n) throw new Error("絵がない");
+  if (typeof name === "string" && name.trim()) pack.name = name.trim().slice(0, 20);
   const db = await artDb();
   await new Promise((ok, ng) => { const x = db.transaction("art", "readwrite"); x.objectStore("art").put(pack, "pack"); x.oncomplete = ok; x.onerror = x.onabort = () => ng(x.error); });
   db.close(); await readArt(); return n;
@@ -2004,7 +2010,7 @@ document.addEventListener("pointermove", e => {
 
 // ---- 書き出し（バックアップ）。app の名前「タスク街」は、前に書き出したファイルや第2版で読めるように変えない ----
 async function exportData() {
-  const text = JSON.stringify({ app: "タスク街", v: 5, at: stamp(), tasks, aims, log, cats, conf, dayTimes, health, machi, town }, null, 1), name = `TaskTown_${todayS()}.json`;
+  const text = JSON.stringify({ app: "タスク街", v: 5, at: stamp(), tasks, aims, log, cats, conf, dayTimes, health, machi, town }, null, 1), name = `${appName}_${todayS()}.json`;
   const done = () => { store("lastExport", todayS()); if (!$("sheetWrap").hidden) closeSheet(); render(); toast("書き出した"); };
   const file = new File([text], name, { type: "application/json" });
   if (/iPhone|iPad|Android/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {   // スマホは共有の画面から「"ファイル"に保存」や OneDrive へ
@@ -2033,7 +2039,7 @@ function openSettings() {
       <div class="msg" id="impMsg" role="alert"></div>
     </div>
     ${PUBLIC ? `<div class="sec"><b>キャラの絵</b>
-      <span class="hint">${ART_KEYS.every(k => art[k]) ? `${ART_KEYS.length}枚 入っている。` : Object.keys(art).length ? "新しい絵が出た。読み込み直すと入れ替わる。" : "まだ入っていない（仮の顔で動く）。"}絵のファイル「TaskTown_絵.json」を選ぶと、この端末の中にしまう。</span>
+      <span class="hint">${ART_KEYS.every(k => art[k]) ? `${ART_KEYS.length}枚 入っている。` : Object.keys(art).length ? "新しい絵が出た。読み込み直すと入れ替わる。" : "まだ入っていない（仮の顔で動く）。"}絵のファイル（名前の終わりが「_絵.json」のもの）を選ぶと、この端末の中にしまう。</span>
       <div class="btns"><button type="button" id="artIn">絵を読み込む</button></div>
     </div>` : ""}
     <div class="sec"><b>試すとき用</b>
@@ -2096,10 +2102,10 @@ $("importFile").addEventListener("change", async e => {
   let d; try { d = JSON.parse(await f.text()); } catch (err) { d = null; }
   if (d && d.app === "TaskTown絵" && d.pics) {
     if (!PUBLIC) { if ($("impMsg")) $("impMsg").textContent = "絵の読み込みはスマホの版だけ（PC は絵のフォルダーを使う）"; return; }
-    try { const n = await saveArt(d.pics); closeSheet(); toast(`絵を${n}枚 入れた`); } catch (err) { if ($("impMsg")) $("impMsg").textContent = "絵をしまえなかった：" + (err?.message || err); }
+    try { const n = await saveArt(d.pics, d.name); closeSheet(); toast(`絵を${n}枚 入れた`); } catch (err) { if ($("impMsg")) $("impMsg").textContent = "絵をしまえなかった：" + (err?.message || err); }
     return;
   }
-  if (!d || d.app !== "タスク街" || !Array.isArray(d.tasks) || !Array.isArray(d.log)) { if ($("impMsg")) $("impMsg").textContent = "TaskTown の書き出しファイルではない"; return; }
+  if (!d || d.app !== "タスク街" || !Array.isArray(d.tasks) || !Array.isArray(d.log)) { if ($("impMsg")) $("impMsg").textContent = `${appName} の書き出しファイルではない`; return; }
   openSheet(`<h3>読み込む</h3><p>「${esc(f.name)}」（タスク ${d.tasks.filter(t => !t.deleted).length}こ・記録 ${d.log.length}行、${esc(d.at || "")}）で、今のデータを<b>置きかえる</b>。今のデータは消える。</p>
     <div class="btns"><button type="button" id="impNo">やめる</button><button type="button" class="pri" id="impYes">置きかえる</button></div>`);
   $("impNo").onclick = closeSheet;
