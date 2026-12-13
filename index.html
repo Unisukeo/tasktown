@@ -840,7 +840,7 @@ function save() { store("aims", aims); store("tasks", tasks); store("log", log);
 const byId = id => tasks.find(t => t.id === id);
 const repeating = t => t.rep.t !== "none";
 const kindOf = t => repeating(t) ? t.kind : "same";
-const KIND_NAME = { same: "いつもの", vary: "日替わり", pick: "選ぶ" };
+const KIND_NAME = { same: "毎回同じ", vary: "日替わり", pick: "毎回選ぶ" };
 function occurs(t, d) {   // くり返しのタスクが その日に出るか
   if (t.deleted || !repeating(t) || d < (t.start || d)) return false;
   const r = t.rep, dow = toD(d).getDay();
@@ -956,7 +956,7 @@ function row(t, o = {}) {
       <button class="check" type="button" data-act="${isDone ? "undo" : "done"}" aria-label="${esc(t.name)} を${isDone ? "まだにもどす" : "済にする"}"></button>
       ${startBox(t)}<div class="body" data-act="edit"><div class="nm">${esc(t.name)}</div>
         <div class="meta"><span class="tb">${tierMark(t.tier)}${T.name}</span>${goalMarks(t.goals)}${isModel(t.id) ? `<span class="tag">見本</span>` : ""}${dateLbl}${carriedFrom}${dueMark(t)}${repeating(t) ? `<span>ルーチン：${repText(t.rep)}${k !== "same" ? "・" + KIND_NAME[k] : ""}</span>` : ""}${t.memo ? "<span>メモあり</span>" : ""}
-          ${canOpen ? `<button class="prog" type="button" data-act="subs" aria-expanded="${!!open}">小タスク ${ok}/${t.subs.length}<i class="cv${open ? " up" : ""}"></i></button>` : ""}
+          ${canOpen ? `<button class="prog" type="button" data-act="subs" aria-expanded="${!!open}">${t.subs.length ? `小タスク ${ok}/${t.subs.length}` : "今回の小タスクを選ぶ"}<i class="cv${open ? " up" : ""}"></i></button>` : ""}
           ${bl.length ? `<span class="wait">待ち：${bl.map(p => esc(p.name)).join("・")} のあと</span>` : ""}</div>
         ${!isDone && last ? `<div class="last">前回（${wa(last.date)}）：${esc(histText(last, t))}</div>` : ""}
         ${!isDone && k === "vary" && t.prog ? `<div class="last">今日は ${esc(t.prog.unit)}${t.prog.last + 1} から</div>` : ""}</div>
@@ -970,6 +970,7 @@ function row(t, o = {}) {
 
 // ---- 描く ----
 function render() {
+  rollSubs();
   $("calScreen").hidden = screen !== "cal"; $("taskScreen").hidden = screen !== "tasks"; $("goalScreen").hidden = screen !== "goals";
   document.querySelectorAll("[data-screen]").forEach(b => b.setAttribute("aria-pressed", b.dataset.screen === screen));
   $("coinN").textContent = tokensAll().toLocaleString();
@@ -1413,6 +1414,24 @@ const logOf = (t, type, tokensN, extra = {}) => log.push({ at: stamp(), type, id
 const goalText = t => t.goals.map(g => GOAL[g]?.s).filter(Boolean).join("・");
 const doneAct = (t, li) => hkOf(t) ? openHkDone(t, li) : kindOf(t) === "vary" ? openVaryDone(t, li) : complete(t, li);
 const dateOfLi = li => li?.dataset.date || todayS();
+// 「毎回選ぶ」の次の回：持ち越しと「いつも」だけが入った形
+const nextPick = (t, left) => {
+  const carry = left.map(x => ({ ...x, done: false, carry: true }));
+  return [...carry, ...t.shelf.filter(x => x.always && !carry.some(c => c.name === x.name)).map(x => ({ id: newId(), name: x.name, done: false, ...(x.y ? { y: x.y } : {}) }))];
+};
+// 小タスクにチェックしたまま丸を押さずに次の回が来たら、チェックを次の回へ残さない
+function rollSubs() {
+  const T = todayS(); let n = 0;
+  for (const t of tasks) {
+    if (t.deleted || !repeating(t) || !t.subs.some(x => x.done)) continue;
+    const on = t.subOn || log.findLast(e => e.id === t.id && e.sub)?.at.slice(0, 10) || T;   // 最後にチェックした日
+    let d = addDays(on, 1); const stop = addDays(on, 62); while (d <= T && d < stop && !occurs(t, d)) d = addDays(d, 1);
+    if (d > T) continue;
+    if (kindOf(t) === "pick") t.subs = nextPick(t, t.subs.filter(x => !x.done)); else t.subs.forEach(x => x.done = false);
+    delete t.snap; delete t.snapDate; n++;
+  }
+  if (n) save();
+}
 function complete(t, li, note) {
   const d = dateOfLi(li), T = todayS();
   delete t.snap; delete t.snapDate; const before = JSON.stringify(t), Ti = TIERS[t.tier];
@@ -1421,10 +1440,9 @@ function complete(t, li, note) {
   if (repeating(t)) {
     t.doneDates[d] = 1;
     if (kindOf(t) === "pick") {   // 買いそびれは持ち越し、「いつも」は最初から選んでおく
-      const carry = t.subs.filter(x => !x.done).map(x => ({ ...x, carry: true }));
-      carried = carry.length;
-      const always = t.shelf.filter(x => x.always && !carry.some(c => c.name === x.name)).map(x => ({ id: newId(), name: x.name, done: false }));
-      t.subs = [...carry, ...always];
+      // 1つもチェックせずに丸を押したら、全部済んだとみる。いくつかだけチェックしていたら、残りを持ち越す
+      const left = t.subs.some(x => x.done) ? t.subs.filter(x => !x.done) : [];
+      carried = left.length; t.subs = nextPick(t, left);
     } else t.subs.forEach(x => x.done = false);
   } else t.doneOn = d > T ? T : d;
   if (note) { t.history.push({ date: d, ...note }); if (note.to != null && t.prog) t.prog.last = note.to; }
@@ -1463,7 +1481,7 @@ function openVaryDone(t, li) {   // 日替わり：済にするときに今日�
   };
 }
 function toggleSub(t, s, el) {
-  s.done = el.checked;
+  s.done = el.checked; t.subOn = todayS();
   const li = el.closest(".task");
   if (s.done) {
     const r = el.getBoundingClientRect(); logOf(t, "done", SUB_TOKENS, { sub: s.id, name: `${t.name}／${s.name}`, tier: 3 });
@@ -1660,7 +1678,7 @@ function openEdit(t) {
       <div class="row" id="edWeeksRow"><div class="seg days" id="edWeeks" data-multi="1">${[1, 2, 3, 4, 5].map(w => `<button type="button" data-v="${w}" aria-pressed="${t.rep.weeks.includes(w)}">第${w}</button>`).join("")}</div></div>
       <div class="row" id="edDaysRow"><div class="seg days" id="edDays" data-multi="1">${WD.map((w, i) => `<button type="button" data-v="${i}" aria-pressed="${t.rep.days.includes(i)}">${w}</button>`).join("")}</div></div>
       <div class="row" id="edNRow"><input class="num" id="edN" type="number" min="1" max="365" value="${t.rep.n}" aria-label="何日ごと"> 日ごと</div>
-      <div class="row" id="edKindRow"><span class="lbl">型</span>${segHtml("edKind", [["same", "いつもの"], ["vary", "日替わり"], ["pick", "選ぶ"]], t.kind)}</div>
+      <div class="row" id="edKindRow"><span class="lbl">型</span>${segHtml("edKind", Object.entries(KIND_NAME), t.kind)}</div>
       <span class="hint" id="edKindHint"></span>
     </div>
     <div class="sec"><b>小タスク（1つ済にするごとにトークン10）</b>
@@ -1689,7 +1707,7 @@ function openEdit(t) {
     <div class="msg" id="edMsg" role="alert"></div>
     <div class="btns"><button type="button" class="danger" id="edDel">消す</button><button type="button" id="edClose">閉じる</button><button type="submit" class="pri">保存</button></div>
   </form>`);
-  const KIND_HINT = { same: "毎回同じ中身で出る", vary: "毎回中身が変わる。済にするとき今日の中身を書き、次の回に前回として出る", pick: "毎回、一覧から小タスクを選び直す。やり残しは持ち越す" };
+  const KIND_HINT = { same: "毎回、同じ小タスクで出る", vary: "毎回中身が変わる。済にするとき今日の中身を書き、次の回に前回として出る", pick: "毎回、一覧から小タスクを選び直す。丸を押すと、選んだものは空に戻る。いくつかだけチェックして丸を押すと、残りは次の回へ持ち越す" };
   const TM_HINT = { none: "時刻は決めない。予定の画面で、右の取っ手で並べた順にやる", at: "左の時刻は必ず入れる（終わりは空でもいい）", win: "この時間の間にやる。終わりを過ぎて済んでいないと赤くなる" };
   const press = (id, v) => $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === String(v)));
   const vis = ev => {
@@ -1703,7 +1721,7 @@ function openEdit(t) {
     $("edDaysRow").hidden = r !== "weekly" && r !== "monthly"; $("edWeeksRow").hidden = r !== "monthly"; $("edNRow").hidden = r !== "every"; $("edKindRow").hidden = r === "none";
     $("edVary").hidden = r === "none" || k !== "vary";
     $("edSubs").className = `ed-subs${r === "none" ? "" : " rep"}${r !== "none" && k === "pick" ? " pick" : ""}`; sortRows();
-    $("edSubHint").textContent = r === "none" ? "全部済むと、このタスクも済になる" : "足した名前は一覧に残る。「選ぶ」が青いものだけが、タスクに出る" + (k === "pick" ? "。「いつも」を押すと、毎回はじめから選ばれる" : "");
+    $("edSubHint").textContent = r === "none" ? "全部済むと、このタスクも済になる" : k === "pick" ? "「今回」が青いものが、今回の分。「いつも」が青いものは、毎回はじめから選ばれる" : "「出す」が青いものが、毎回出る。回ごとに変えたいなら、型を「毎回選ぶ」に";
     $("edKindHint").textContent = r === "none" ? "" : KIND_HINT[k];
     $("edDateSec").hidden = r !== "none"; drumVis("edWhen"); drumVis("edDue");
     $("edTmRow").hidden = m === "none"; $("edTmHint").textContent = TM_HINT[m];
@@ -1764,10 +1782,11 @@ function edRows(t) {   // ルーチンは一覧の順、1回だけのものは�
   const a = t.subs.map(x => ({ ...inShelf.get(x.name), ...x, on: true })), b = t.shelf.map(x => on.has(x.name) ? { ...x, ...on.get(x.name), on: true } : { ...x, id: newId(), on: false });
   return repeating(t) ? [...b, ...a.filter(x => !inShelf.has(x.name))] : [...a, ...b.filter(x => !x.on)];
 }
-const subRow = x => `<div class="row${x.on ? "" : " off"}${KANJI.test(x.name) ? " kj" : ""}" data-id="${x.id}" data-n="${x.n || 0}"><span class="grip" role="img" aria-label="動かす"></span><button type="button" class="x star" data-pick aria-pressed="${!!x.on}">選ぶ</button><span class="nmc"><input class="txt" data-sname value="${esc(x.name)}" aria-label="小タスク"><input class="yomi" data-sy value="${esc(x.y || "")}" placeholder="よみ（ひらがな）" aria-label="よみ"></span>${x.done ? "<span class='hint'>済</span>" : ""}<button type="button" class="x star" data-star aria-pressed="${!!x.always}">いつも</button><button type="button" class="x" data-rmsub aria-label="外す">×</button></div>`;
+const subRow = x => `<div class="row${x.on ? "" : " off"}${KANJI.test(x.name) ? " kj" : ""}" data-id="${x.id}" data-n="${x.n || 0}"><span class="grip" role="img" aria-label="動かす"></span><button type="button" class="x star" data-pick aria-pressed="${!!x.on}">出す</button><span class="nmc"><input class="txt" data-sname value="${esc(x.name)}" aria-label="小タスク"><input class="yomi" data-sy value="${esc(x.y || "")}" placeholder="よみ（ひらがな）" aria-label="よみ"></span>${x.done ? "<span class='hint'>済</span>" : ""}<button type="button" class="x star" data-star aria-pressed="${!!x.always}">いつも</button><button type="button" class="x" data-rmsub aria-label="外す">×</button></div>`;
 const rowName = r => r.querySelector("[data-sname]").value.trim(), rowY = r => r.querySelector("[data-sy]").value.trim();
 function sortRows() {   // 五十音順は見た目の順（order）だけ変える。自由の順は行の並びのまま残る
   const kana = segVal($("edSort")) === "kana", rows = [...$("edSubs").children]; $("edSubs").classList.toggle("kana", kana); $("edSortRow").hidden = rows.length < 2 && !kana;
+  const word = segVal($("edKind")) === "pick" ? "今回" : "出す"; rows.forEach(r => { r.querySelector("[data-pick]").textContent = word; });
   rows.forEach(r => { r.classList.toggle("kj", KANJI.test(rowName(r))); r.style.order = ""; });
   if (kana) rows.map(r => ({ r, name: rowName(r), y: rowY(r) })).sort(kanaCmp).forEach((x, i) => { x.r.style.order = i; });
 }
