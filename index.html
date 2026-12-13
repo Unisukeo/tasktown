@@ -333,6 +333,10 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .goal > header b { flex: 1; font-size: 15px; }
 .goal > header span { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
 .aims { list-style: none; margin: 0; padding: 4px 12px; display: grid; }
+.aims.boxed { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 8px; }
+.filt { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--muted); min-height: 34px; }
+.filt b { color: var(--ink); }
+.filt button { margin-left: auto; }
 .aim { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line2); }
 .aim:last-child { border-bottom: 0; }
 .aim .tm { margin-top: 2px; }
@@ -385,13 +389,13 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
         <button class="go" type="submit">足す</button>
       </div>
       <div class="row">
-        <div class="seg tier" id="addTier">
-          <button type="button" data-v="3" aria-pressed="true"><span class="tm" data-n="1"><i></i><i></i><i></i></span>ティア3</button>
+        <div class="seg tier" id="addTier" data-toggle="1">
+          <button type="button" data-v="3" aria-pressed="false"><span class="tm" data-n="1"><i></i><i></i><i></i></span>ティア3</button>
           <button type="button" data-v="2" aria-pressed="false"><span class="tm" data-n="2"><i></i><i></i><i></i></span>ティア2</button>
           <button type="button" data-v="1" aria-pressed="false"><span class="tm" data-n="3"><i></i><i></i><i></i></span>ティア1</button>
         </div>
       </div>
-      <div class="row"><div class="seg goals five" id="addGoal" data-multi="1"></div></div>
+      <div class="row"><div class="seg goals five" id="addGoal" data-multi="1" data-toggle="1"></div></div>
       <div class="row" id="addWhenRow"><div class="seg" id="addWhen">
         <button type="button" data-v="today" aria-pressed="true">今日</button>
         <button type="button" data-v="tomorrow" aria-pressed="false">明日</button>
@@ -401,6 +405,9 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
       <div class="row" id="addDateRow" hidden></div>
       <div class="hint" id="addHint"></div>
     </form>
+    <div class="filt" id="filt"></div>
+    <h2>ティア1 <small>目標</small></h2>
+    <ul class="aims boxed" id="listAim"></ul>
     <h2>ルーチン</h2>
     <ul class="tasks sortable" id="listRep"></ul>
     <h2>日付あり</h2>
@@ -408,6 +415,7 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     <h2>いつか <small>日付なし</small></h2>
     <ul class="tasks sortable" id="listLater"></ul>
     <h2 id="doneH">済んだ <small>1回だけのもの・この7日</small></h2>
+    <ul class="aims boxed" id="listAimDone"></ul>
     <ul class="tasks" id="listDone"></ul>
   </section>
 
@@ -981,49 +989,22 @@ function renderDay(d) {
     ${later ? `<p class="more"><button type="button" class="ghost" data-act2="fromLater">いつかから持ってくる（${later}こ）</button></p>` : ""}
     ${done.length ? `<h2>済んだ <small>${done.length}こ</small></h2><ul class="tasks">${done.map(t => row(t, { date: d, cal: 1 })).join("")}</ul>` : ""}`;
 }
-// ヘルスケア（iPhone のショートカットがコピーした文を貼り付けて取り込む。手でも入れられる）
+// ヘルスケア（手で入れる。ショートカットからの取り込みは 2026-12-13 にやめた）
 const HF = [["sleep", "入眠", "前の夜", ""], ["wake", "起床", "", ""], ["score", "睡眠点数", "", "点"], ["weight", "体重", "", "kg"], ["fat", "体脂肪率", "", "%"], ["steps", "歩数", "", "歩"]];
 const hasV = v => v != null && v !== "";
 function healthCard(d) {
   const h = health[d] || {};
   const val = k => !hasV(h[k]) ? "—" : k === "sleep" || k === "wake" ? hm(h[k]) : k === "steps" ? Number(h[k]).toLocaleString() : h[k];
-  return `<section class="health" aria-label="ヘルスケア"><div class="hh"><b>ヘルスケア</b><button type="button" class="small-btn" data-act2="hpaste">取り込む</button></div>
+  return `<section class="health" aria-label="ヘルスケア"><div class="hh"><b>ヘルスケア</b><button type="button" class="small-btn" data-act2="hedit">入れる</button></div>
     <button type="button" class="hgrid" data-act2="hedit" aria-label="ヘルスケアの数字を直す">${HF.map(([k, l, sub, u]) => `<span class="hc${hasV(h[k]) ? "" : " none"}"><small>${l}${sub ? `<i>${sub}</i>` : ""}</small><b>${val(k)}${hasV(h[k]) && u ? `<em>${u}</em>` : ""}</b></span>`).join("")}</button></section>`;
 }
-const numOf = v => { const m = String(v ?? "").replace(/[,，]/g, "").replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
-const timeOf = v => { const all = [...String(v ?? "").matchAll(/(\d{1,2})[:：](\d{2})/g)]; const m = all[all.length - 1]; return m ? `${pad(+m[1])}:${m[2]}` : null; };
-function parseHealth(txt, d) {   // 「入眠: 23:42」のような行を読む。日付の行があればその日に入れる
-  const vals = {}; let date = d;
-  for (const line of String(txt || "").split(/\r?\n/)) {
-    const m = line.match(/^\s*([^:：]+?)\s*[:：]\s*(.+)$/); if (!m) continue;
-    const k = m[1], v = m[2];
-    if (/日付/.test(k)) { const x = parseDate(v.replace(/\s.*$/, "")); if (x) date = x; }
-    else if (/入眠|就寝|寝た/.test(k)) { const x = timeOf(v); if (x) vals.sleep = x; }
-    else if (/起床|起きた/.test(k)) { const x = timeOf(v); if (x) vals.wake = x; }
-    else if (/睡眠点数|睡眠スコア|スコア/.test(k)) { const x = numOf(v); if (x != null) vals.score = Math.round(x); }
-    else if (/体脂肪/.test(k)) { let x = numOf(v); if (x != null) { if (x < 1) x *= 100; vals.fat = Math.round(x * 10) / 10; } }
-    else if (/体重/.test(k)) { const x = numOf(v); if (x != null) vals.weight = Math.round(x * 10) / 10; }
-    else if (/歩数/.test(k)) { const x = numOf(v); if (x != null) vals.steps = Math.round(x); }
-  }
-  return Object.keys(vals).length ? { date, vals } : null;
-}
-async function pasteHealth(d) {
-  let txt = ""; try { txt = await navigator.clipboard.readText(); } catch (e) {}
-  const r = parseHealth(txt, d);
-  if (!r) return openHealth(d, "コピーした文から数字が読めなかった。下に貼り付けるか、手で入れて");
-  health[r.date] = { ...(health[r.date] || {}), ...r.vals }; save(); render(); toast(`${md(r.date)} のヘルスケアを取り込んだ`);
-}
-function openHealth(d, note = "") {
+function openHealth(d) {
   const h = health[d] || {};
   const inp = ([k, l, sub, u]) => `<label>${l}${sub ? `（${sub}）` : ""}${u ? ` ${u}` : ""}<input class="${k === "sleep" || k === "wake" ? "time" : "num"}" id="h_${k}" type="${k === "sleep" || k === "wake" ? "time" : "number"}" step="any" inputmode="decimal" value="${esc(h[k] ?? "")}"></label>`;
   openSheet(`<h3>ヘルスケア　${md(d)}(${wd(d)})</h3><form class="f" id="hForm" autocomplete="off">
-    ${note ? `<div class="msg">${esc(note)}</div>` : ""}
     <div class="hrow">${HF.map(inp).join("")}</div>
-    <div class="sec"><b>ショートカットの文を貼り付けて読む</b><textarea id="hTxt" placeholder="入眠: 23:42&#10;起床: 6:35&#10;睡眠点数: 82&#10;体重: 62.4&#10;体脂肪率: 18.5&#10;歩数: 4821"></textarea>
-      <div class="btns"><button type="button" id="hRead">読む</button></div></div>
     <div class="btns"><button type="button" id="hClose">閉じる</button><button type="submit" class="pri">保存</button></div></form>`);
   $("hClose").onclick = closeSheet;
-  $("hRead").onclick = () => { const r = parseHealth($("hTxt").value, d); if (!r) return; Object.entries(r.vals).forEach(([k, v]) => { $("h_" + k).value = v; }); };
   $("hForm").onsubmit = e => {
     e.preventDefault();
     const o = {}; HF.forEach(([k]) => { const v = $("h_" + k).value.trim(); if (v !== "") o[k] = k === "sleep" || k === "wake" ? v : +v; });
@@ -1067,29 +1048,46 @@ function renderMonth(d) {
   }
   $("calBody").innerHTML = html + "</div>";
 }
+// 足す欄のティアと大目標のボタンは、下の一覧の絞り込みも兼ねる。どちらも選ばなければ全部出る。大目標を2つ以上選んだら、どれかに効くもの
+const addTierV = () => +(segVal($("addTier")) || 0);
+const addGoalsV = () => [...$("addGoal").querySelectorAll('[aria-pressed="true"]')].map(b => +b.dataset.v);
+function aimRow(a, mark) {
+  return `<li class="aim${a.achievedOn ? " ok" : ""}" data-aim="${a.id}">${tierMark(1)}
+        <span class="an" data-aimact="edit"><b>${esc(a.name)}</b>${mark || a.achievedOn ? `<small>${mark ? goalMarks([a.goal]) + " " : ""}${a.achievedOn ? `${wa(a.achievedOn)} 達成` : ""}</small>` : ""}</span>
+        <button type="button" class="aimbtn" data-aimact="${a.achievedOn ? "undo" : "done"}">${a.achievedOn ? "戻す" : "達成"}</button></li>`;
+}
 function renderTasks() {
-  const T = todayS(), live = tasks.filter(t => !t.deleted).sort((a, b) => a.ord - b.ord);
+  const ag = $("addGoal");
+  if (!ag.children.length) ag.innerHTML = GOALS.map(g => `<button type="button" data-v="${g.id}" style="--gc:${g.c}" aria-pressed="false">${g.s}</button>`).join("");
+  addVis();
+  const T = todayS(), tier = addTierV(), gs = addGoalsV(), on = !!(tier || gs.length), hit = list => !gs.length || list.some(g => gs.includes(g));
+  const live = tasks.filter(t => !t.deleted && (!tier || t.tier === tier) && hit(t.goals)).sort((a, b) => a.ord - b.ord);
+  const aimL = aims.filter(a => (!tier || tier === 1) && hit([a.goal])).sort((a, b) => a.ord - b.ord);
+  const recent7 = d => d && diffDays(d, T) <= 7;
   const reps = live.filter(repeating);
   const dated = live.filter(t => !repeating(t) && !t.doneOn && (t.date || t.due)).sort((a, b) => (a.date || a.due).localeCompare(b.date || b.due) || a.ord - b.ord);
   const later = live.filter(t => !repeating(t) && !t.doneOn && !t.date && !t.due);
-  const done = live.filter(t => !repeating(t) && t.doneOn && diffDays(t.doneOn, T) <= 7).sort((a, b) => b.doneOn.localeCompare(a.doneOn));
-  const em = s => `<li class="empty">${s}</li>`;
-  $("listRep").innerHTML = reps.length ? reps.map(t => row(t, { list: 1 })).join("") : em("ルーチンのタスクはない");
-  $("listDated").innerHTML = dated.length ? dated.map(t => row(t, { list: 1, date: T, done: false })).join("") : em("日付のあるタスクはない");
-  $("listLater").innerHTML = later.length ? later.map(t => row(t, { list: 1, done: false })).join("") : em("いつかやることはない");
+  const done = live.filter(t => !repeating(t) && recent7(t.doneOn)).sort((a, b) => b.doneOn.localeCompare(a.doneOn));
+  const aimOpen = aimL.filter(a => !a.achievedOn), aimDone = aimL.filter(a => recent7(a.achievedOn));
+  // 絞っているときは、当てはまるもののない見出しごと隠す
+  const put = (id, rows, none) => { const ul = $(id); ul.innerHTML = rows.join("") || `<li class="empty">${none}</li>`; ul.hidden = ul.previousElementSibling.hidden = on && !rows.length; };
+  put("listAim", aimOpen.map(a => aimRow(a, true)), "ティア1はまだない");
+  put("listRep", reps.map(t => row(t, { list: 1 })), "ルーチンのタスクはない");
+  put("listDated", dated.map(t => row(t, { list: 1, date: T, done: false })), "日付のあるタスクはない");
+  put("listLater", later.map(t => row(t, { list: 1, done: false })), "いつかやることはない");
+  $("listAimDone").innerHTML = aimDone.map(a => aimRow(a, true)).join(""); $("listAimDone").hidden = !aimDone.length;
   $("listDone").innerHTML = done.map(t => row(t, { list: 1, date: t.doneOn, done: true })).join("");
-  $("doneH").hidden = !done.length;
-  const ag = $("addGoal"), picked = [...ag.querySelectorAll('[aria-pressed="true"]')].map(b => +b.dataset.v);
-  ag.innerHTML = GOALS.map(g => `<button type="button" data-v="${g.id}" style="--gc:${g.c}" aria-pressed="${picked.length ? picked.includes(g.id) : g.id === 4}">${g.s}</button>`).join("");
-  addVis();
+  $("doneH").hidden = !done.length && !aimDone.length;
+  const n = aimOpen.length + reps.length + dated.length + later.length;
+  $("filt").innerHTML = on ? `<span><b>${[tier ? TIERS[tier].name : "", gs.map(g => GOAL[g].s).join("か")].filter(Boolean).join("・")}</b> だけ　${n}こ</span><button type="button" class="small-btn" id="filtAll">すべて出す</button>` : `<span>すべて　${n}こ</span>`;
 }
 // 足す欄：ティア1は大目標を1つだけ選び、日付はなし。「日付指定」のときだけ日付の欄を出す
 function addVis() {
-  const one = segVal($("addTier")) === "1", ag = $("addGoal");
+  const one = addTierV() === 1, ag = $("addGoal");
   if (one) { delete ag.dataset.multi; [...ag.querySelectorAll('[aria-pressed="true"]')].slice(1).forEach(b => b.setAttribute("aria-pressed", "false")); } else ag.dataset.multi = "1";
   $("addWhenRow").hidden = one; $("addDateRow").hidden = one || segVal($("addWhen")) !== "pick";
   $("name").placeholder = one ? "目標（例：10km走る）" : "やること（例：スーパーで買い物）";
-  $("addHint").textContent = one ? "大目標は1つ。足すと「目標」の画面に出る。タスクをつなげるときは、タスクを押して「ティア1」で選ぶ" : "大目標は1つ以上（いくつでも）。時刻・時間帯・ルーチン・品物・つなげるティア1などは、足したあとにタスクを押して直す";
+  $("addHint").textContent = "ティアと大目標を押すと、下の一覧も絞られる（もう一度で外れる）。" + (one ? "ティア1の大目標は1つ" : addTierV() ? "" : "ティアを選ばずに足すとティア3");
 }
 
 // 目標の画面：上に街、下に5つの大目標と、その下のティア1
@@ -1098,9 +1096,7 @@ function renderGoals() {
   $("goalList").innerHTML = GOALS.map(g => {
     const list = aims.filter(a => a.goal === g.id).sort((a, b) => (!!a.achievedOn - !!b.achievedOn) || a.ord - b.ord);
     return `<section class="goal" style="--gc:${g.c}"><header><b>${g.id} ${g.name}</b></header>
-      <ul class="aims">${list.length ? list.map(a => `<li class="aim${a.achievedOn ? " ok" : ""}" data-aim="${a.id}">${tierMark(1)}
-        <span class="an" data-aimact="edit"><b>${esc(a.name)}</b>${a.achievedOn ? `<small>${wa(a.achievedOn)} 達成</small>` : ""}</span>
-        <button type="button" class="aimbtn" data-aimact="${a.achievedOn ? "undo" : "done"}">${a.achievedOn ? "戻す" : "達成"}</button></li>`).join("")
+      <ul class="aims">${list.length ? list.map(a => aimRow(a)).join("")
         : `<li class="empty">ティア1はまだない（「タスク」の画面で足す）</li>`}</ul></section>`;
   }).join("");
 }
@@ -1455,11 +1451,13 @@ const segVal = el => el?.querySelector('[aria-pressed="true"]')?.dataset.v;
 document.addEventListener("click", e => {
   const b = e.target.closest(".seg button"); if (!b) return;
   const seg = b.parentElement;
-  if (seg.dataset.multi) { b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); return; }
-  seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  const on = b.getAttribute("aria-pressed") === "true";
+  if (seg.dataset.multi) b.setAttribute("aria-pressed", !on);
+  else seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b && !(on && seg.dataset.toggle)));   // data-toggle：もう一度押すと外れる
   seg.dispatchEvent(new Event("segchange", { bubbles: true }));
 });
-$("addForm").addEventListener("segchange", addVis);
+$("addForm").addEventListener("segchange", e => { if (e.target.id === "addWhen") addVis(); else renderTasks(); });
+$("filt").addEventListener("click", e => { if (!e.target.closest("#filtAll")) return; document.querySelectorAll("#addTier button, #addGoal button").forEach(b => b.setAttribute("aria-pressed", "false")); renderTasks(); });
 $("addWhen").addEventListener("click", e => {   // 「日付指定」を押したら、そのまま暦を開く
   if (!e.target.closest('[data-v="pick"]')) return;
   const day = $("addDate"); if (!day.value && cur > todayS()) day.value = wa(cur);   // 予定で先の日を見ていたら、その日を入れておく
@@ -1468,16 +1466,16 @@ $("addWhen").addEventListener("click", e => {   // 「日付指定」を押し�
 $("addForm").addEventListener("submit", e => {
   e.preventDefault();
   const name = $("name").value.trim(); if (!name) { $("name").focus(); return; }
-  const goals = [...$("addGoal").querySelectorAll('[aria-pressed="true"]')].map(b => +b.dataset.v);
-  if (!goals.length) { toast("大目標を1つ以上選んで"); return; }
-  if (segVal($("addTier")) === "1") {
+  const goals = addGoalsV(), tier = addTierV() || 3;
+  if (!goals.length) { toast("大目標（趣味〜交友）を選んで"); return; }
+  if (tier === 1) {
     aims.push(normAim({ id: newId(), goal: goals[0], name, created: Date.now(), ord: aims.reduce((m, a) => Math.max(m, a.ord), -1) + 1 }));
-    save(); $("name").value = ""; render(); toast(`ティア1「${name}」を足した（${GOAL[goals[0]].s}）。「目標」の画面に出る`); return;
+    save(); $("name").value = ""; render(); toast(`ティア1「${name}」を足した（${GOAL[goals[0]].s}）`); return;
   }
   const ord = tasks.reduce((m, t) => Math.max(m, t.ord), -1) + 1, w = segVal($("addWhen"));
   const date = w === "today" ? todayS() : w === "tomorrow" ? addDays(todayS(), 1) : w === "pick" ? parseDate($("addDate").value) : "";
   if (w === "pick" && !date) { toast(date === null ? "日付が読めない（R8.12.20 の形で）" : "日付を選んで"); return; }
-  tasks.push(normTask({ id: newId(), name, tier: +segVal($("addTier")), tv: 2, goals, cat: "", created: Date.now(), ord, date }));
+  tasks.push(normTask({ id: newId(), name, tier, tv: 2, goals, cat: "", created: Date.now(), ord, date }));
   save(); $("name").value = ""; render(); ctx();
   toast(`「${name}」を足した${date ? `（${md(date)}）` : "（いつか）"}`);
 });
@@ -1491,7 +1489,7 @@ document.addEventListener("click", e => {
   const gd = e.target.closest("[data-goday]");
   if (gd) { cur = gd.dataset.goday; view = "day"; store("view", view); renderDay.scrolled = false; render(); scrollTo(0, 0); return; }
   const a2 = e.target.closest("[data-act2]");
-  if (a2) { const k = a2.dataset.act2; if (k === "hpaste") pasteHealth(cur); else if (k === "hedit") openHealth(cur); else openFromLater(cur); return; }
+  if (a2) { const k = a2.dataset.act2; if (k === "hedit") openHealth(cur); else openFromLater(cur); return; }
   const sh = e.target.closest("[data-shelf]");
   if (sh) { const t = byId(sh.closest(".task").dataset.id); t.subs.push({ id: newId(), name: sh.dataset.shelf, done: false }); toShelf(t, sh.dataset.shelf); save(); render(); return; }
   const a = e.target.closest("[data-act]"); if (!a || swiped) return;
