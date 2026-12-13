@@ -176,9 +176,7 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .subs input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
 .subs label { flex: 1; overflow-wrap: anywhere; cursor: pointer; }
 .subs .ok label { text-decoration: line-through; color: var(--muted); }
-.subs .shelf { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
-.subs .shelf span { font-size: 12px; color: var(--muted); width: 100%; }
-.chipbtn { min-height: 32px; border: 1px dashed var(--line); border-radius: 4px; background: var(--panel2); padding: 0 10px; cursor: pointer; font-size: 13px; }
+
 .carry { font-size: 11px; color: var(--soon); margin-left: 4px; }
 .empty { color: var(--muted); font-size: 14px; padding: 14px; text-align: center; border: 1px dashed var(--line); border-radius: var(--r); list-style: none; }
 .ghost { border: 1px dashed var(--line); background: var(--panel); border-radius: 4px; min-height: 36px; padding: 0 12px; cursor: pointer; font-size: 13px; color: var(--muted); }
@@ -242,8 +240,14 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ed-subs { display: grid; gap: 6px; }
 .ed-subs .row, .f .row.nw { flex-wrap: nowrap; }
 .ed-subs .txt, .row.nw .txt { min-width: 0; }
-.ed-subs:not(.rep) [data-pick], .ed-subs:not(.rep) .off, .ed-subs:not(.pick) [data-star] { display: none; }
-.ed-subs .off .txt { color: var(--muted); }
+.ed-subs.pick [data-pick], .ed-subs:not(.rep) [data-pick], .ed-subs:not(.rep) .off, .ed-subs:not(.pick) [data-star] { display: none; }
+.ask { border: 1px solid var(--late); border-radius: 6px; padding: 10px 12px; margin-top: 6px; }
+.ask p { margin: 0; line-height: 1.6; }
+.ask .btns button { flex: 1; }
+.ask .btns [data-yes] { background: var(--late); border-color: var(--late); color: #fff; }
+.dynm { display: grid; gap: 4px; }
+.dynm b { font-size: 17px; overflow-wrap: anywhere; }
+.ed-subs:not(.pick) .off .txt { color: var(--muted); }
 .nmc { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .nmc .txt { width: 100%; }
 .yomi { display: none; width: 100%; min-width: 0; height: 34px; border: 1px dashed var(--line); border-radius: 4px; padding: 0 10px; background: var(--panel); font-size: 16px; }
@@ -453,8 +457,8 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 </main>
 
 <nav class="bottom" aria-label="画面">
-  <button type="button" data-screen="cal" aria-pressed="true">予定</button>
-  <button type="button" data-screen="tasks" aria-pressed="false">タスク</button>
+  <button type="button" data-screen="cal" aria-pressed="true">カレンダー</button>
+  <button type="button" data-screen="tasks" aria-pressed="false">タスク編集</button>
   <button type="button" data-screen="goals" aria-pressed="false">目標</button>
 </nav>
 
@@ -795,7 +799,7 @@ const nowMins = () => { const d = new Date(); return d.getHours() * 60 + d.getMi
 //   rep:{t:none|daily|weekly|monthly|every, days(曜日 0=日), weeks(第〇週 1-5。monthly), n}, slot(時間帯 0=決めない 1早朝〜5夜。null=時刻から決める), start(くり返しの始まりの日), doneDates:{日付:1}(くり返しを済にした日),
 //   kind(same=定型／pick=選択／vary=入力／num=数値入力), nunit(数値入力の単位), missDates:{日付:1}(実行できなかった日), history:[{date,text,from,to,num,unit,miss}], prog:{unit,last}, shelf:[{name,n,always}],
 //   time:{m:none|at|win, from, to}(時刻つき／この間に), place:{日付:時}(試作4の時間の段の名残。今は使わない),
-//   memo, subs:[{id,name,done,carry}], after:[id], deleted, snap(済にする前の形。戻すとき用), snapDate,
+//   days:{日付:{slot,time,ord,memo,subs,rolled}}(カレンダーで変えた、その日だけの形。60日で消す。rolled＝残りを次の回へ送った印), memo, subs:[{id,name,done,carry,only(その日だけ足したもの)}], after:[id], deleted, snap(済にする前の形。戻すとき用), snapDate,
 //   goals:[1-5](効く大目標。1つ以上), aim(つなげたティア1の id。試作12まで。今は画面に出さず、データだけ残す), tv(2＝ティアの番号を逆にしたあとの形)}
 // aim（ティア1）: {id, goal(1-5), name, memo, ord, created, achievedOn(達成した日。まだなら "")}
 let tasks = load("tasks", []);
@@ -821,6 +825,7 @@ function normTask(t, i) {   // 古い形（試作1〜3）も読めるように
   t.ord ??= i; t.due ??= ""; t.memo ??= ""; t.subs ??= []; t.after ??= [];
   t.kind ??= "same"; t.history ??= []; t.prog ??= null; t.shelf ??= []; t.subSort ??= "free"; t.missDates ??= {}; t.nunit ??= "";
   t.time ??= { m: "none", from: "", to: "" }; if (t.time.m === "win") t.time.m = "at"; t.place ??= {}; t.doneDates ??= {};
+  t.days ??= {}; for (const k of Object.keys(t.days)) if (k < addDays(todayS(), -60)) delete t.days[k];
   if ("today" in t) { if (t.date == null && t.today) t.date = t.today; delete t.today; }   // 試作2・3の「今日やる」
   t.date ??= ""; t.doneOn ??= "";
   if (t.rep.t !== "none") {
@@ -833,7 +838,7 @@ function normTask(t, i) {   // 古い形（試作1〜3）も読めるように
   if (t.tv !== 2) { t.tier = t.tier === 1 ? 3 : 2; t.tv = 2; }
   if (!Array.isArray(t.goals) || !t.goals.length) t.goals = [GOAL_OF_CAT[t.cat] || 4];   // 大目標がないものは種類から仮に決める
   t.aim ??= "";
-  if (t.kind === "pick") t.subs.forEach(x => { if (!t.shelf.some(y => y.name === x.name)) t.shelf.push({ name: x.name, n: 0, always: false }); });
+  if (t.kind === "pick") t.subs.forEach(x => { if (!x.only && !t.shelf.some(y => y.name === x.name)) t.shelf.push({ name: x.name, n: 0, always: false }); });
   return t;
 }
 tasks = tasks.map(normTask);
@@ -854,6 +859,15 @@ function occurs(t, d) {   // くり返しのタスクが その日に出るか
   if (r.t === "every") return diffDays(t.start, d) % Math.max(1, +r.n || 1) === 0;
   return false;
 }
+// その日のタスク：カレンダーで変えたところだけ、もとのタスクに重ねた写しを返す（写しは見るだけ。書くのは dayRec と subsFor）
+const dayRec = (t, d) => t.days[d] ??= {};
+const subsOn = (t, d) => repeating(t) && t.days[d]?.subs || t.subs;
+const subsFor = (t, d) => repeating(t) ? dayRec(t, d).subs ??= t.subs.map(x => ({ ...x, done: false })) : t.subs;
+function onDay(t, d) {
+  const x = t.days[d] || {};
+  return { ...t, subs: subsOn(t, d), ord: x.ord ?? t.ord, dayMemo: x.memo || "", ...("slot" in x ? { slot: x.slot } : {}), ...(x.time ? { time: x.time } : {}) };
+}
+const closedOn = (t, d) => doneOnDay(t, d) || !!t.missDates[d];
 const doneOnDay = (t, d) => repeating(t) ? !!t.doneDates[d] : !!t.doneOn;
 // その日の予定。1回だけのもの：予定日の日（日付なしで締め切りがあれば締め切りの日）。済んでいないまま過ぎたものは今日に出る
 function tasksOn(d) {
@@ -947,10 +961,9 @@ function row(t, o = {}) {
   const d = o.date || todayS(), isDone = o.done ?? doneOnDay(t, d), isMiss = !isDone && o.done === undefined && missedOn(t, d);
   const T = TIERS[t.tier], k = kindOf(t);
   const ok = t.subs.filter(x => x.done).length;
-  const canOpen = !isDone && !isMiss && hasSubs(t) && (t.subs.length || k === "pick");
-  const open = expanded.has(t.id) && canOpen;
+  const canOpen = !isDone && !isMiss && hasSubs(t) && (t.subs.length || (k === "pick" && o.cal));
+  const open = expanded.has(t.id) && canOpen && t.subs.length;
   const last = (k === "vary" || k === "num") && !isMiss ? lastText(t) : "";
-  const shelf = k === "pick" ? subView(t, t.shelf.filter(x => !t.subs.some(y => y.name === x.name))) : [];
   const late = o.cal && isLate(t, d);
   const carriedFrom = o.cal && !repeating(t) && !isDone && (t.date || t.due) < d ? `<span class="latemark">${wa(t.date || t.due)} の分</span>` : "";
   const dateLbl = o.list && !repeating(t) && t.date ? `<span class="tag">${t.date === todayS() ? "今日" : `${md(t.date)}(${wd(t.date)})`}</span>` : "";
@@ -959,14 +972,13 @@ function row(t, o = {}) {
     <div class="main">
       <button class="check" type="button" data-act="${isDone ? "undo" : isMiss ? "unmiss" : "done"}" aria-label="${esc(t.name)} を${isDone || isMiss ? "まだにもどす" : "済にする"}"></button>
       ${startBox(t)}<div class="body" data-act="edit"><div class="nm">${esc(t.name)}</div>
-        <div class="meta"><span class="tb">${tierMark(t.tier)}${T.name}</span>${goalMarks(t.goals)}${isModel(t.id) ? `<span class="tag">見本</span>` : ""}${dateLbl}${carriedFrom}${dueMark(t)}${repeating(t) ? `<span>ルーチン：${repText(t.rep)}${k !== "same" ? "・" + KIND_NAME[k] : ""}</span>` : ""}${t.memo ? "<span>メモあり</span>" : ""}
-          ${canOpen ? `<button class="prog" type="button" data-act="subs" aria-expanded="${!!open}">${t.subs.length ? `小タスク ${ok}/${t.subs.length}` : "今回の小タスクを選ぶ"}<i class="cv${open ? " up" : ""}"></i></button>` : ""}</div>
+        <div class="meta"><span class="tb">${tierMark(t.tier)}${T.name}</span>${goalMarks(t.goals)}${isModel(t.id) ? `<span class="tag">見本</span>` : ""}${dateLbl}${carriedFrom}${dueMark(t)}${repeating(t) ? `<span>ルーチン：${repText(t.rep)}${k !== "same" ? "・" + KIND_NAME[k] : ""}</span>` : ""}${t.memo || t.dayMemo ? "<span>メモあり</span>" : ""}
+          ${canOpen ? `<button class="prog" type="button" data-act="${t.subs.length ? "subs" : "edit"}" aria-expanded="${!!open}">${t.subs.length ? `小タスク ${ok}/${t.subs.length}` : "この日の小タスクを選ぶ"}<i class="cv${open ? " up" : ""}"></i></button>` : ""}</div>
         ${!isDone && last ? `<div class="last">${esc(last)}</div>` : ""}</div>
       ${isDone || isMiss ? "" : `<button class="handle" type="button" aria-label="${esc(t.name)} を動かす"></button>`}
     </div>
     ${open ? `<ul class="subs">${subView(t, t.subs).map(x => `<li class="${x.done ? "ok" : ""}"><input type="checkbox" id="s_${x.id}_${d}" data-sub="${x.id}" ${x.done ? "checked" : ""}><label for="s_${x.id}_${d}">${esc(x.name)}${x.carry ? '<span class="carry">持ち越し</span>' : ""}</label></li>`).join("")}
-      ${shelf.length ? `<li class="shelf"><span>一覧から選ぶ</span>${shelf.map(x => `<button type="button" class="chipbtn" data-shelf="${esc(x.name)}">＋ ${esc(x.name)}</button>`).join("")}</li>` : ""}
-      <li><input class="txt" data-addsub data-yomi placeholder="${k === "pick" ? "＋ 一覧にない小タスクを足す" : "＋ 小タスクを足す"}" enterkeyhint="done" aria-label="小タスクを足す"></li></ul>` : ""}
+      <li><input class="txt" data-addsub data-yomi placeholder="${o.cal && repeating(t) ? "＋ この日だけの小タスクを足す" : "＋ 小タスクを足す"}" enterkeyhint="done" aria-label="小タスクを足す"></li></ul>` : ""}
   </li>`;
 }
 
@@ -996,7 +1008,7 @@ function renderCal() {
 }
 // 日の画面：その日のタスクを、自分で決めた順に1列に並べる（時間の段はやめた。2026-12-09）
 function renderDay(d) {
-  const T = todayS(), list = tasksOn(d);
+  const T = todayS(), list = tasksOn(d).map(t => onDay(t, d)).sort((a, b) => a.ord - b.ord);
   $("calTitle").textContent = `${ymd(d)}${d === T ? " 今日" : ""}`;
   const miss = list.filter(t => missedOn(t, d)), open = list.filter(t => !doneOnDay(t, d) && !missedOn(t, d)), done = list.filter(t => doneOnDay(t, d));
   const items = s => open.filter(t => slotOf(t) === s).map(t => row(t, { date: d, cal: 1 })).join("");
@@ -1049,7 +1061,7 @@ function openHkDone(t, li) {
 }
 const weekStart = d => addDays(d, -((toD(d).getDay() + 6) % 7));   // 月曜はじまり
 function dayStat(d) {
-  const list = tasksOn(d).filter(t => !skipped(t) && !repeating(t));
+  const list = tasksOn(d).map(t => onDay(t, d)).filter(t => !skipped(t) && !repeating(t));
   return { list, done: list.filter(t => doneOnDay(t, d)).length, late: list.some(t => isLate(t, d)) };
 }
 function renderWeek(d) {
@@ -1107,7 +1119,7 @@ function renderTasks() {
   // 絞っているときは、当てはまるもののない見出しごと隠す
   const put = (id, rows, none) => { const ul = $(id); ul.innerHTML = rows.join("") || `<li class="empty">${none}</li>`; ul.hidden = ul.previousElementSibling.hidden = on && !rows.length; };
   put("listAim", aimOpen.map(a => aimRow(a, true)), "ティア1はまだない");
-  put("listRep", reps.map(t => row(t, { list: 1 })), "ルーチンのタスクはない");
+  put("listRep", reps.map(t => row({ ...t, subs: subsOn(t, T) }, { list: 1 })), "ルーチンのタスクはない");
   put("listDated", dated.map(t => row(t, { list: 1, date: T, done: false })), "日付のあるタスクはない");
   put("listLater", later.map(t => row(t, { list: 1, done: false })), "いつかやることはない");
   $("listAimDone").innerHTML = aimDone.map(a => aimRow(a, true)).join(""); $("listAimDone").hidden = !aimDone.length;
@@ -1134,7 +1146,7 @@ function renderGoals() {
     const list = aims.filter(a => a.goal === g.id).sort((a, b) => (!!a.achievedOn - !!b.achievedOn) || a.ord - b.ord);
     return `<section class="goal" style="--gc:${g.c}"><header><b>${g.id} ${g.name}</b></header>
       <ul class="aims">${list.length ? list.map(a => aimRow(a)).join("")
-        : `<li class="empty">ティア1はまだない（「タスク」の画面で足す）</li>`}</ul></section>`;
+        : `<li class="empty">ティア1はまだない（「タスク編集」の画面で足す）</li>`}</ul></section>`;
   }).join("");
 }
 document.addEventListener("click", e => {
@@ -1159,11 +1171,11 @@ function openAim(a) {
     <div class="msg" id="aimMsg" role="alert"></div>
     <div class="btns"><button type="button" class="danger" id="aimDel">消す</button><button type="button" id="aimClose">閉じる</button><button type="submit" class="pri">保存</button></div></form>`);
   $("aimClose").onclick = closeSheet;
-  $("aimDel").onclick = () => {
+  $("aimDel").onclick = e => askDel(e.target, `ティア1「${esc(a.name)}」を消す？`, () => {
     const i = aims.indexOf(a), linkedT = tasks.filter(t => t.aim === a.id);
     aims.splice(i, 1); linkedT.forEach(t => t.aim = ""); save(); closeSheet(); render();
     toast(`「${a.name}」を消した`, () => { aims.splice(i, 0, a); linkedT.forEach(t => t.aim = a.id); save(); render(); });
-  };
+  });
   $("aimForm").onsubmit = e => {
     e.preventDefault();
     const name = $("aimName").value.trim(); if (!name) return $("aimMsg").textContent = "名前を入れて";
@@ -1225,7 +1237,7 @@ function crowd() {
 let said = 0;
 function catSay(p) {
   if (p.text) return p.text;
-  const s = now_().step, left = tasksOn(todayS()).filter(t => !doneOnDay(t, todayS()) && !missedOn(t, todayS()) && !skipped(t)).length, e = EVENTS[s];
+  const s = now_().step, left = tasksOn(todayS()).map(t => onDay(t, todayS())).filter(t => !doneOnDay(t, todayS()) && !missedOn(t, todayS()) && !skipped(t)).length, e = EVENTS[s];
   const L = [left ? `今日のタスクは、あと${left}こ。` : "今日のタスクは、全部おわってるね。", e ? `次は「${e.n}」。\n楽しみだなあ。` : "大きな工事が始まるらしいよ。", `今は${yearOf(s)}だよ。`,
     s < 1 ? "家がまだ少なくて、静かだね。" : s < 10 ? EVENTS[s - 1].t[1] : "見なれない船が来てるよ。", e && townTokens() >= e.c ? "トークンがたまってるよ。\n次に進めるね。" : "のんびりいこう。"];
   return L[said++ % L.length];
@@ -1423,26 +1435,50 @@ const nextPick = (t, left) => {
   const carry = left.map(x => ({ ...x, done: false, carry: true }));
   return [...carry, ...t.shelf.filter(x => x.always && !carry.some(c => c.name === x.name)).map(x => ({ id: newId(), name: x.name, done: false, ...(x.y ? { y: x.y } : {}) }))];
 };
-// 小タスクにチェックしたまま丸を押さずに次の回が来たら、チェックを次の回へ残さない
+// その日を閉じたあとの小タスク。「選択」は残り（left）を次の回へ送り、やったもの（did）は後の日の持ち越しから外す。定型は毎回もとの形から始まるので何もしない
+function settle(t, d, left, did) {
+  if (kindOf(t) !== "pick") return;
+  const T = todayS(); if (d > T && occurs(t, T) && !closedOn(t, T)) subsFor(t, T);   // 先の日を先に済ませても、今日の分は変えない
+  const x = t.days[d], sent = x?.rolled, rm = a => a.filter(v => v.done || !v.carry || !did.includes(v.name));
+  t.subs = sent ? rm(t.subs) : nextPick(t, left);
+  for (const k of Object.keys(t.days).sort()) {
+    const y = t.days[k]; if (k <= d || !y.subs || closedOn(t, k)) continue;
+    y.subs = rm(y.subs); if (sent) continue;
+    y.subs.unshift(...left.filter(v => !y.subs.some(w => w.name === v.name)).map(v => ({ ...v, done: false, carry: true }))); break;
+  }
+}
+// 次の回が来たのに閉じていない日：「選択」の残りを次の回へ送る
 function rollSubs() {
   const T = todayS(); let n = 0;
   for (const t of tasks) {
-    if (t.deleted || !repeating(t) || !t.subs.some(x => x.done)) continue;
-    const on = t.subOn || log.findLast(e => e.id === t.id && e.sub)?.at.slice(0, 10) || T;   // 最後にチェックした日
-    let d = addDays(on, 1); const stop = addDays(on, 62); while (d <= T && d < stop && !occurs(t, d)) d = addDays(d, 1);
-    if (d > T) continue;
-    if (kindOf(t) === "pick") t.subs = nextPick(t, t.subs.filter(x => !x.done)); else t.subs.forEach(x => x.done = false);
-    delete t.snap; delete t.snapDate; n++;
+    if (t.deleted || !repeating(t)) continue;
+    if (t.subs.some(x => x.done)) {   // 試作15までの形（チェックをもとの小タスクに付けていた）を、その日の分に移す
+      const on = t.subOn || log.findLast(e => e.id === t.id && e.sub)?.at.slice(0, 10) || T;
+      dayRec(t, on).subs ??= t.subs.map(x => ({ ...x })); t.subs.forEach(x => x.done = false); n++;
+    }
+    if (kindOf(t) !== "pick") continue;
+    for (const k of Object.keys(t.days).sort()) {
+      const x = t.days[k]; if (k >= T || !x.subs || x.rolled || closedOn(t, k)) continue;
+      let d = addDays(k, 1); const stop = addDays(k, 62); while (d <= T && d < stop && !occurs(t, d)) d = addDays(d, 1);
+      if (d > T) continue;
+      settle(t, k, x.subs.filter(v => !v.done), []); x.rolled = 1; n++;
+    }
   }
   if (n) save();
 }
-const subsOf = t => t.subs.length && hasSubs(t) ? { did: t.subs.filter(x => x.done).map(x => x.name), not: t.subs.filter(x => !x.done).map(x => x.name) } : {};   // 記録に残す、小タスクの結果
+// 済・できなかったを戻す。その日を閉じたときに変わったところだけ戻し、あとから直した名前や、ほかの日は変えない
+function restore(t, json, d) {
+  const o = JSON.parse(json); if (!o.days) { const days = t.days; Object.assign(t, o); t.days = days; return; }   // 試作15までの控え
+  t.history = o.history; t.doneOn = o.doneOn; t.prog = o.prog; if (kindOf(o) === "pick") t.subs = o.subs;
+  for (const k of ["doneDates", "missDates"]) if (o[k][d]) t[k][d] = 1; else delete t[k][d];
+}
+const subsOf = (t, d) => subsOn(t, d).length && hasSubs(t) ? { did: subsOn(t, d).filter(x => x.done).map(x => x.name), not: subsOn(t, d).filter(x => !x.done).map(x => x.name) } : {};   // 記録に残す、小タスクの結果
 // 実行できなかった：その日の分を閉じる。トークンはなし。「選択」は残りを持ち越す。1回だけのタスクは、次の日にまた出る
 function miss(t, li, note) {
-  const d = dateOfLi(li), name = t.name; delete t.snap; delete t.snapDate; const before = JSON.stringify(t), subLog = subsOf(t);
+  const d = dateOfLi(li), name = t.name; delete t.snap; delete t.snapDate; const before = JSON.stringify(t), subLog = subsOf(t, d);
   t.missDates[d] = 1; let carried = 0;
   if (repeating(t)) {
-    if (kindOf(t) === "pick") { const left = t.subs.filter(x => !x.done); carried = left.length; t.subs = nextPick(t, left); } else t.subs.forEach(x => x.done = false);
+    if (kindOf(t) === "pick") { const left = subsOn(t, d).filter(x => !x.done); carried = left.length; settle(t, d, left, subLog.did || []); }
     if (kindOf(t) === "vary" || kindOf(t) === "num") t.history.push({ date: d, text: "", ...note, miss: 1 });
   }
   t.snap = before; t.snapDate = d;
@@ -1450,21 +1486,21 @@ function miss(t, li, note) {
   toast(`「${name}」は実行できなかった${carried ? `（${carried}こ持ち越し）` : repeating(t) ? "" : "。次の日にまた出る"}`, () => unmiss(t, d));
 }
 function unmiss(t, d) {
-  if (t.snap && t.snapDate === d) Object.assign(t, JSON.parse(t.snap)); else t.history = t.history.filter(h => !(h.date === d && h.miss));
+  if (t.snap && t.snapDate === d) restore(t, t.snap, d); else t.history = t.history.filter(h => !(h.date === d && h.miss));
   delete t.missDates[d]; delete t.snap; delete t.snapDate; logOf(t, "missundo", 0, { date: d }); save(); render();
 }
 function complete(t, li, note) {
   const d = dateOfLi(li), T = todayS();
   delete t.snap; delete t.snapDate; const before = JSON.stringify(t), Ti = TIERS[t.tier];
   const r = (li?.querySelector(".check") || li)?.getBoundingClientRect() || { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
-  let carried = 0; const subLog = subsOf(t);
+  let carried = 0; const subLog = subsOf(t, d), S = subsOn(t, d);
   if (repeating(t)) {
     t.doneDates[d] = 1; delete t.missDates[d];
     if (kindOf(t) === "pick") {   // 買いそびれは持ち越し、「いつも」は最初から選んでおく
       // 1つもチェックせずに丸を押したら、全部済んだとみる。いくつかだけチェックしていたら、残りを持ち越す
-      const left = t.subs.some(x => x.done) ? t.subs.filter(x => !x.done) : []; if (!left.length && subLog.not) { subLog.did = t.subs.map(x => x.name); subLog.not = []; }
-      carried = left.length; t.subs = nextPick(t, left);
-    } else t.subs.forEach(x => x.done = false);
+      const left = S.some(x => x.done) ? S.filter(x => !x.done) : []; if (!left.length && subLog.not) { subLog.did = S.map(x => x.name); subLog.not = []; }
+      carried = left.length; settle(t, d, left, subLog.did || []);
+    }
   } else t.doneOn = d > T ? T : d;
   if (note) { t.history.push({ date: d, ...note }); if (note.to != null && t.prog) t.prog.last = note.to; }
   t.snap = before; t.snapDate = d;
@@ -1472,11 +1508,11 @@ function complete(t, li, note) {
   celebrate(t.tier, r.left + r.width / 2, r.top + r.height / 2, Ti.tokens);
   if (li) li.classList.add("gone");
   setTimeout(render, li ? 280 : 0);
-  toast(`「${t.name}」 +${Ti.tokens} ${goalText(t)}${carried ? `（${carried}こ持ち越し）` : ""}`, () => { Object.assign(t, JSON.parse(before)); delete t.snap; delete t.snapDate; logOf(t, "undo", Ti.tokens, { date: d }); save(); render(); });
+  toast(`「${t.name}」 +${Ti.tokens} ${goalText(t)}${carried ? `（${carried}こ持ち越し）` : ""}`, () => { restore(t, before, d); delete t.snap; delete t.snapDate; logOf(t, "undo", Ti.tokens, { date: d }); save(); render(); });
 }
 function uncomplete(t, li) {
   const d = dateOfLi(li), Ti = TIERS[t.tier];
-  if (t.snap && t.snapDate === d) Object.assign(t, JSON.parse(t.snap));
+  if (t.snap && t.snapDate === d) restore(t, t.snap, d);
   else { if (repeating(t)) delete t.doneDates[d]; else t.doneOn = ""; t.history = t.history.filter(h => h.date !== d); }
   delete t.snap; delete t.snapDate; logOf(t, "undo", Ti.tokens, { date: d }); save(); render();
 }
@@ -1514,12 +1550,11 @@ function openNum(t, li) {   // 数値入力：実行したときに数値を入�
   };
 }
 function toggleSub(t, s, el) {
-  s.done = el.checked; t.subOn = todayS();
-  const li = el.closest(".task");
-  if (s.done && t.subs.every(x => x.done)) { save(); setTimeout(() => doneAct(t, rowOf(t, li.dataset.date, li)), 350); }   // 全部チェックしたら、このタスクも済に。小タスクにはトークンを付けない
+  const li = el.closest(".task"), S = subsOn(t, dateOfLi(li)); s.done = el.checked;
+  if (s.done && S.every(x => x.done)) setTimeout(() => doneAct(t, rowOf(t, li.dataset.date, li)), 350);   // 全部チェックしたら、このタスクも済に。小タスクにはトークンを付けない
   save(); el.closest("li").classList.toggle("ok", s.done);
-  const ok = t.subs.filter(x => x.done).length, b = li.querySelector(".prog");
-  if (b) b.innerHTML = `小タスク ${ok}/${t.subs.length}<i class="cv up"></i>`;
+  const ok = S.filter(x => x.done).length, b = li.querySelector(".prog");
+  if (b) b.innerHTML = `小タスク ${ok}/${S.length}<i class="cv up"></i>`;
 }
 function remove(t) {
   t.deleted = true; save(); render();
@@ -1563,8 +1598,6 @@ document.addEventListener("click", e => {
   if (gd) { cur = gd.dataset.goday; view = "day"; store("view", view); renderDay.scrolled = false; render(); scrollTo(0, 0); return; }
   const a2 = e.target.closest("[data-act2]");
   if (a2) { const k = a2.dataset.act2; if (k === "fromLater") openFromLater(cur); return; }
-  const sh = e.target.closest("[data-shelf]");
-  if (sh) { const t = byId(sh.closest(".task").dataset.id); t.subs.push({ id: newId(), name: sh.dataset.shelf, done: false }); toShelf(t, sh.dataset.shelf); save(); render(); return; }
   const a = e.target.closest("[data-act]"); if (!a || swiped) return;
   const li = a.closest(".task"), t = li && byId(li.dataset.id); if (!t) return;
   const act = a.dataset.act;
@@ -1572,7 +1605,7 @@ document.addEventListener("click", e => {
   else if (act === "undo") uncomplete(t, li);
   else if (act === "unmiss") unmiss(t, dateOfLi(li));
   else if (act === "subs") { expanded.has(t.id) ? expanded.delete(t.id) : expanded.add(t.id); save(); render(); }
-  else if (act === "edit" && !e.target.closest(".prog")) openEdit(t);
+  else if (act === "edit" && (li.closest("#calBody") || !e.target.closest(".prog"))) li.closest("#calBody") ? openDay(t, dateOfLi(li)) : openEdit(t);
 });
 $("prev").onclick = () => { cur = view === "day" ? addDays(cur, -1) : view === "week" ? addDays(cur, -7) : shiftMonth(cur, -1); render(); };
 $("next").onclick = () => { cur = view === "day" ? addDays(cur, 1) : view === "week" ? addDays(cur, 7) : shiftMonth(cur, 1); render(); };
@@ -1580,14 +1613,16 @@ $("goToday").onclick = () => { cur = todayS(); renderDay.scrolled = false; rende
 function shiftMonth(d, n) { const x = toD(d); return iso(new Date(x.getFullYear(), x.getMonth() + n, 1)); }
 document.addEventListener("change", e => {
   const el = e.target;
-  if (el.dataset.sub) { const t = byId(el.closest(".task").dataset.id), s = t.subs.find(x => x.id === el.dataset.sub); toggleSub(t, s, el); }
+  if (el.dataset.sub) { const li = el.closest(".task"), t = byId(li.dataset.id), s = subsFor(t, dateOfLi(li)).find(x => x.id === el.dataset.sub); toggleSub(t, s, el); }
 });
 document.addEventListener("keydown", e => {
   const el = e.target;
   if (el.dataset.addsub !== undefined && e.key === "Enter" && !e.isComposing) {
     e.preventDefault(); const name = el.value.trim(); if (!name) return;
-    const li = el.closest(".task"), t = byId(li.dataset.id); const y = yomiOf(el, name); t.subs.push({ id: newId(), name, done: false, ...(y ? { y } : {}) });
-    if (repeating(t)) toShelf(t, name, 1, y);
+    const li = el.closest(".task"), t = byId(li.dataset.id); const y = yomiOf(el, name), d = dateOfLi(li), x = { id: newId(), name, done: false, ...(y ? { y } : {}) };
+    if (!repeating(t)) t.subs.push(x);
+    else if (li.closest("#calBody")) subsFor(t, d).push({ ...x, only: 1 });   // カレンダーで足したものは、その日だけ
+    else { if (t.days[d]?.subs) t.days[d].subs.push({ ...x }); t.subs.push(x); toShelf(t, name, 1, y); }
     save(); render();
     document.querySelector(`.task[data-id="${t.id}"][data-date="${li.dataset.date}"] [data-addsub]`)?.focus();
   }
@@ -1595,7 +1630,7 @@ document.addEventListener("keydown", e => {
 $("undoBtn").addEventListener("click", () => { const f = undoFn; $("toast").hidden = true; undoFn = null; if (f) f(); });
 $("snd").addEventListener("click", () => { sound = !sound; store("sound", sound); render(); if (sound) play("pop"); });
 
-// ---- スワイプ（右で実行した、左で実行できなかった。左は予定の画面だけ）と、≡ で動かす（一覧でも日の画面でも順番を変える） ----
+// ---- スワイプ（右で実行した、左で実行できなかった。左はカレンダーの画面だけ）と、≡ で動かす（一覧でも日の画面でも順番を変える） ----
 let swiped = false, drag = null, sw = null;
 document.addEventListener("pointerdown", e => {
   const h = e.target.closest(".handle");
@@ -1639,7 +1674,9 @@ function endPointer() {
     li.classList.remove("dragging"); li.style.transform = "";
     if (ul.classList.contains("daylist")) {   // 上にある仕切りの時間帯にする
       let p = li.previousElementSibling; while (p && !p.classList.contains("sbar")) p = p.previousElementSibling;
-      byId(li.dataset.id).slot = p ? +p.dataset.slot : 0;
+      // カレンダーで動かしたのは、その日だけ
+      const d = dateOfLi(li); dayRec(byId(li.dataset.id), d).slot = p ? +p.dataset.slot : 0;
+      [...ul.querySelectorAll(":scope > .task")].forEach((x, i) => dayRec(byId(x.dataset.id), d).ord = i - 1e4); save(); render(); return;
     }
     reorder([...ul.querySelectorAll(":scope > .task")].map(x => x.dataset.id)); return;
   }
@@ -1716,8 +1753,92 @@ function openFromLater(d) {   // いつかのタスクを、この日の予定�
   $("flClose").onclick = closeSheet;
 }
 
+// 時間帯と時刻の欄。詳細編集と、その日の詳細編集で使う
+const timeHtml = t => `<div class="sec"><b>時間帯</b><div class="seg" id="edSlot">${[1, 2, 3, 4, 5, "br", 6, "", 0].map(v => v === "br" ? `<i class="br"></i>` : `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(t.slot ?? (t.time.m === "none" ? 0 : ""))}">${v === "" ? "時刻" : v === 0 ? "決めない" : SLOTS[v]}</button>`).join("")}</div></div>
+    <div class="sec"><b>時間</b>
+      ${segHtml("edTm", [["none", "決めない"], ["at", "時刻"]], t.time.m)}
+      <div class="row" id="edTmRow"><input class="time" type="time" id="edFrom" value="${esc(t.time.from)}" aria-label="から"> <span id="edTmMid">〜</span> <input class="time" type="time" id="edTo" value="${esc(t.time.to)}" aria-label="まで"></div>
+      <span class="hint" id="edTmHint"></span>
+    </div>`;
+function timeVis(ev) {
+  // 時間帯と時間をそろえる：「時刻」なら時刻は必ず入れる。時間帯を「決めない」にしたら時刻も外す。時刻を決めたら時間帯は「時刻」
+  const by = ev?.target.id, noTm = segVal($("edTm")) === "none";
+  if (by === "edSlot" && segVal($("edSlot")) === "" && noTm) press("edTm", "at");
+  if (by === "edSlot" && segVal($("edSlot")) === "0") press("edTm", "none");
+  if (by === "edTm" && !noTm && segVal($("edSlot")) === "0") press("edSlot", "");
+  $("edTm").querySelector('[data-v="none"]').hidden = segVal($("edSlot")) === "";
+  const m = segVal($("edTm")); $("edTmRow").hidden = m === "none";
+  $("edTmHint").textContent = m === "none" ? "時刻は決めない。カレンダーで、右の取っ手で並べた順にやる" : "左の時刻は必ず入れる（終わりは空でもいい）";
+}
+function timeVal(msg) {   // 足りないところがあれば、知らせて null
+  const tm = { m: segVal($("edTm")), from: $("edFrom").value, to: $("edTo").value }, sv = segVal($("edSlot"));
+  if ((tm.m !== "none" || sv === "") && !tm.from) { const m = "時刻を入れて。決めないなら、時間帯を「決めない」か「朝」などに"; $("edTmHint").innerHTML = `<span class="msg">${m}</span>`; $("edFrom").scrollIntoView({ block: "center" }); msg(m); return null; }
+  if (tm.to && tm.from && mins(tm.to) <= mins(tm.from)) { msg("終わりの時刻は、はじまりより後にして"); return null; }
+  if (tm.m === "none") { tm.from = ""; tm.to = ""; }
+  return { time: tm, slot: sv === "" ? null : +sv };
+}
+const press = (id, v) => $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === String(v)));
+// 消す前の確認。書きかけの欄はそのまま残し、下のボタンだけ入れ替える
+function askDel(btn, text, go) {
+  const box = btn.closest(".btns"); box.hidden = true;
+  box.insertAdjacentHTML("afterend", `<div class="ask" role="alertdialog" aria-label="消す前の確認"><p>${text}</p><div class="btns"><button type="button" data-no>やめる</button><button type="button" class="danger" data-yes>消す</button></div></div>`);
+  const ask = box.nextElementSibling; ask.scrollIntoView({ block: "nearest" }); ask.querySelector("[data-no]").focus({ preventScroll: true });
+  ask.querySelector("[data-no]").onclick = () => { ask.remove(); box.hidden = false; }; ask.querySelector("[data-yes]").onclick = go;
+}
+// その日の詳細編集（カレンダーから）。変わるのはその日だけで、もとのタスクは変えない。1回だけのタスクの小タスクは、その日の分しかないので、そのまま直す
+function openDay(t, d) {
+  const v = onDay(t, d), k = kindOf(t), rep = repeating(t), closed = doneOnDay(t, d) || missedOn(t, d), [Y, M, D] = d.split("-").map(Number), x0 = t.days[d];
+  const showSubs = hasSubs(t) && !closed, names = new Set(v.subs.map(x => x.name));
+  const items = showSubs ? subView(t, [...v.subs, ...(rep ? [...t.shelf, ...t.subs].filter((x, i, a) => !names.has(x.name) && a.findIndex(y => y.name === x.name) === i) : [])]) : [];
+  const chip = (x, on) => `<button type="button" data-v="${esc(x.name)}"${x.y ? ` data-y="${esc(x.y)}"` : ""} aria-pressed="${on}">${x.done ? "✓ " : ""}${esc(x.name)}</button>`;
+  const h = closed && (k === "vary" || k === "num" && doneOnDay(t, d)) ? t.history.findLast(y => y.date === d) || {} : null;   // この日に入力した中身
+  openSheet(`<h3>${Y}年${M}月${D}日　詳細編集</h3><form class="f" id="dyForm" autocomplete="off">
+    <div class="dynm"><b>${esc(t.name)}</b><span class="hint">${rep ? "ここで変えるのは、この日だけ。ほかの日は変わらない" : "ここで変えるのは、この日の分。名前ややる日は「タスク編集」で"}</span></div>
+    ${h ? `<div class="sec"><b>この日の記録</b><div class="row">${k === "num" ? `<input class="num" id="dyNum" type="number" step="any" inputmode="decimal" value="${h.num ?? ""}" aria-label="数値"> ${esc(h.unit || t.nunit)}` : `<input class="txt" id="dyText" value="${esc(h.text || "")}" placeholder="${doneOnDay(t, d) ? "例：第2章" : "例：残業で時間がなかった"}" aria-label="詳細">`}</div></div>` : ""}
+    ${showSubs ? `<div class="sec"><b>この日の小タスク</b>
+      ${items.length ? `<div class="seg" id="dySubs" data-multi="1">${items.map(x => chip(x, names.has(x.name))).join("")}</div><span class="hint">青いものが、この日の分。押すと外れる</span>` : `<div class="seg" id="dySubs" data-multi="1"></div>`}
+      <div class="row nw"><input class="txt" id="dyNew" data-yomi placeholder="${rep ? "この日だけの小タスク" : "小タスクの名前（例：牛乳）"}" aria-label="小タスクの名前" enterkeyhint="done"><button type="button" class="x" id="dyAdd">足す</button></div></div>` : ""}
+    ${timeHtml(v)}
+    <div class="sec"><b>この日のメモ</b>${t.memo ? `<span class="hint">いつものメモ：${esc(t.memo)}</span>` : ""}<textarea id="dyMemo">${esc(v.dayMemo)}</textarea></div>
+    <div class="msg" id="dyMsg" role="alert"></div>
+    <div class="btns"><button type="button" id="dyClose">閉じる</button><button type="submit" class="pri">保存</button></div></form>`);
+  timeVis(); sheet._vis = e => timeVis(e); sheet.addEventListener("segchange", sheet._vis);
+  const addNew = () => {
+    const el = $("dyNew"), name = el.value.trim(); el.focus(); if (!name) return;
+    const same = [...$("dySubs").children].find(b => b.dataset.v === name);
+    if (same) same.setAttribute("aria-pressed", "true"); else $("dySubs").insertAdjacentHTML("beforeend", chip({ name, y: yomiOf(el, name) }, true));
+    el.value = ""; el._y = "";
+  };
+  if (showSubs) { $("dyAdd").onclick = addNew; $("dyNew").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); addNew(); } }; }
+  $("dyClose").onclick = closeSheet;
+  $("dyForm").onsubmit = e => {
+    e.preventDefault(); const msg = m => { $("dyMsg").textContent = m; };
+    const tv = timeVal(msg); if (!tv) return;
+    if (h && k === "num" && $("dyNum").value.trim() === "") return msg("数値を入れて");
+    if (showSubs && $("dyNew").value.trim()) addNew();
+    const x = { ...x0 }, memo = $("dyMemo").value.trim(), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), base = [t.slot ?? (t.time.m === "none" ? 0 : null), t.time.m, t.time.from, t.time.to];
+    if (same([tv.slot, tv.time.m, tv.time.from, tv.time.to], base)) { delete x.slot; delete x.time; } else { x.slot = tv.slot; x.time = tv.time; }   // もとと同じに戻したら、その日だけの形は持たない
+    if (memo) x.memo = memo; else delete x.memo;
+    if (showSubs) {
+      const on = [...$("dySubs").querySelectorAll('[aria-pressed="true"]')], now = new Map(v.subs.map(y => [y.name, y])), known = new Set([...t.shelf, ...t.subs].map(y => y.name));
+      if (!same(on.map(b => b.dataset.v).sort(), [...now.keys()].sort())) {
+        const keep = v.subs.filter(y => on.some(b => b.dataset.v === y.name)).map(y => ({ ...y })), L = [...keep, ...on.filter(b => !now.has(b.dataset.v)).map(b => ({ id: newId(), name: b.dataset.v, done: false, ...(b.dataset.y ? { y: b.dataset.y } : {}), ...(rep && !known.has(b.dataset.v) ? { only: 1 } : {}) }))];
+        if (rep) x.subs = L; else t.subs = L;
+      }
+    }
+    if (h) {
+      const text = k === "num" ? "" : $("dyText").value.trim(), n = k === "num" ? { num: +$("dyNum").value, unit: h.unit || t.nunit } : {};
+      if (h.date) Object.assign(h, { text }, n); else if (text || k === "num") t.history.push({ date: d, text, ...n, ...(doneOnDay(t, d) ? {} : { miss: 1 }) });
+      if (!h.miss && k === "vary" && !text && h.to == null) t.history = t.history.filter(y => y !== h);
+      t.history.sort((a, b) => a.date.localeCompare(b.date));
+    }
+    if (Object.keys(x).length) t.days[d] = x; else delete t.days[d];
+    save(); closeSheet(); render();
+  };
+}
+
 function openEdit(t) {
-  openSheet(`<h3>タスク編集</h3><form class="f" id="edForm" autocomplete="off">
+  openSheet(`<h3>詳細編集</h3><form class="f" id="edForm" autocomplete="off">
     <input class="txt" id="edName" value="${esc(t.name)}" aria-label="名前">
     <div class="row"><span class="lbl">ティア</span>${segHtml("edTier", [3, 2].map(n => [n, tierMark(n) + TIERS[n].name]), t.tier, "tier", true)}</div>
     <div class="row"><span class="lbl">大目標</span><div class="seg goals five" id="edGoals" data-multi="1">${GOALS.map(g => `<button type="button" data-v="${g.id}" style="--gc:${g.c}" aria-pressed="${t.goals.includes(g.id)}">${g.s}</button>`).join("")}</div></div>
@@ -1733,17 +1854,12 @@ function openEdit(t) {
     <div class="sec" id="edSubSec"><b>小タスク</b>
       <div class="row nw"><input class="txt" id="edSubNew" data-yomi placeholder="小タスクの名前（例：牛乳）" aria-label="小タスクの名前" enterkeyhint="done"><button type="button" class="x" id="edSubAdd">足す</button></div>
       <div class="row" id="edSortRow"><span class="lbl">並べ方</span>${segHtml("edSort", [["free", "自由"], ["kana", "五十音順"]], t.subSort)}</div>
-      <div class="ed-subs" id="edSubs">${edRows(t).map(subRow).join("")}</div>
+      <div class="ed-subs" id="edSubs">${edRows(t).map(x => subRow({ ...x, o: x.name })).join("")}</div>
       <span class="hint" id="edSubHint"></span>
     </div>
     <div class="sec" id="edDateSec"><b>やる日</b>${whenHtml("edWhen", "いつか", t.date)}</div>
     <div class="sec" id="edDueSec"><b>締め切り</b>${whenHtml("edDue", "なし", t.due, t.date)}</div>
-    <div class="sec"><b>時間帯</b><div class="seg" id="edSlot">${[1, 2, 3, 4, 5, "br", 6, "", 0].map(v => v === "br" ? `<i class="br"></i>` : `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(t.slot ?? (t.time.m === "none" ? 0 : ""))}">${v === "" ? "時刻" : v === 0 ? "決めない" : SLOTS[v]}</button>`).join("")}</div></div>
-    <div class="sec"><b>時間</b>
-      ${segHtml("edTm", [["none", "決めない"], ["at", "時刻"]], t.time.m)}
-      <div class="row" id="edTmRow"><input class="time" type="time" id="edFrom" value="${esc(t.time.from)}" aria-label="から"> <span id="edTmMid">〜</span> <input class="time" type="time" id="edTo" value="${esc(t.time.to)}" aria-label="まで"></div>
-      <span class="hint" id="edTmHint"></span>
-    </div>
+    ${timeHtml(t)}
     <details class="sec" id="edHist"><summary>これまでの記録（${Math.min(60, t.history.length)}件）</summary><div class="hist">${t.history.slice(-60).reverse().map(h => `<div>${wa(h.date)}　${esc(histText(h, t))}</div>`).join("")}</div></details>
     <div class="sec"><b>メモ</b><textarea id="edMemo">${esc(t.memo)}</textarea></div>
     <div class="msg" id="edMsg" role="alert"></div>
@@ -1751,27 +1867,19 @@ function openEdit(t) {
   </form>`);
   const KIND_HINT = {
     same: "毎回、同じ小タスクが出る。やったものにチェック。やらなかったものは、次の回に持ち越さない",
-    pick: "毎回、一覧から小タスクを選ぶ。やらなかったものは、次の回へ持ち越す",
+    pick: "毎回、カレンダーでその日の小タスクを選ぶ。やらなかったものは、次の回へ持ち越す",
     vary: "「実行した」「実行できなかった」のときに、詳細を入力するか聞く。入力した中身は、次の回に「前回」として出る",
     num: "「実行した」のときに、数値を入れる。単位を決めておく",
   };
-  const TM_HINT = { none: "時刻は決めない。予定の画面で、右の取っ手で並べた順にやる", at: "左の時刻は必ず入れる（終わりは空でもいい）" };
-  const press = (id, v) => $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === String(v)));
   const vis = ev => {
-    // 時間帯と時間をそろえる：「時刻」なら時刻は必ず入れる。時間帯を「決めない」にしたら時刻も外す。時刻を決めたら時間帯は「時刻」
-    const by = ev?.target.id, noTm = segVal($("edTm")) === "none";
-    if (by === "edSlot" && segVal($("edSlot")) === "" && noTm) press("edTm", "at");
-    if (by === "edSlot" && segVal($("edSlot")) === "0") press("edTm", "none");
-    if (by === "edTm" && !noTm && segVal($("edSlot")) === "0") press("edSlot", "");
-    $("edTm").querySelector('[data-v="none"]').hidden = segVal($("edSlot")) === "";
-    const r = segVal($("edRep")), k = segVal($("edKind")), m = segVal($("edTm"));
+    timeVis(ev);
+    const r = segVal($("edRep")), k = segVal($("edKind"));
     $("edDaysRow").hidden = r !== "weekly" && r !== "monthly"; $("edWeeksRow").hidden = r !== "monthly"; $("edNRow").hidden = r !== "every"; $("edKindRow").hidden = r === "none";
     $("edSubSec").hidden = r !== "none" && (k === "vary" || k === "num"); $("edDueSec").hidden = r !== "none"; $("edNumRow").hidden = r === "none" || k !== "num"; $("edHist").hidden = r === "none" || (k !== "vary" && k !== "num") || !t.history.length;
     $("edSubs").className = `ed-subs${r === "none" ? "" : " rep"}${r !== "none" && k === "pick" ? " pick" : ""}`; sortRows();
-    $("edSubHint").textContent = r === "none" ? "全部チェックすると、このタスクも済になる" : k === "pick" ? "「今回」が青いものが、今回の分。「いつも」が青いものは、毎回はじめから選ばれる" : "「出す」が青いものが、毎回出る。回ごとに変えたいなら、型を「選択」に";
+    $("edSubHint").textContent = r === "none" ? "全部チェックすると、このタスクも済になる" : k === "pick" ? "選ぶ元の一覧。その日の分は、カレンダーのタスクを押して選ぶ。「いつも」が青いものは、毎回はじめから選ばれる" : "「出す」が青いものが、毎回出る。回ごとに変えたいなら、型を「選択」に";
     $("edKindHint").textContent = r === "none" ? "" : KIND_HINT[k];
     $("edDateSec").hidden = r !== "none"; drumVis("edWhen", !ev); drumVis("edDue", !ev);
-    $("edTmRow").hidden = m === "none"; $("edTmHint").textContent = TM_HINT[m];
   };
   vis(); sheet._vis = vis; sheet.addEventListener("segchange", vis);
   const addSub = () => {
@@ -1789,45 +1897,48 @@ function openEdit(t) {
   };
   $("edSubs").onchange = sortRows;
   $("edClose").onclick = closeSheet;
-  $("edDel").onclick = () => { closeSheet(); remove(t); };
+  $("edDel").onclick = e => askDel(e.target, `「${esc(t.name)}」を消す？${repeating(t) ? "ルーチンなので、これからの日にも出なくなる。" : ""}これまでにもらったトークンは減らない。`, () => { closeSheet(); remove(t); });
   $("edForm").onsubmit = e => {
     e.preventDefault();
     const msg = s => { $("edMsg").textContent = s; };
     const name = $("edName").value.trim(); if (!name) return msg("名前を入れて");
     const due = segVal($("edRep")) === "none" ? whenVal("edDue") : "", date = whenVal("edWhen");
-    const tm = { m: segVal($("edTm")), from: $("edFrom").value, to: $("edTo").value };
-    if ((tm.m !== "none" || segVal($("edSlot")) === "") && !tm.from) { const m = "時刻を入れて。決めないなら、時間帯を「決めない」か「朝」などに"; $("edTmHint").innerHTML = `<span class="msg">${m}</span>`; $("edFrom").scrollIntoView({ block: "center" }); return msg(m); }
-    if (tm.to && tm.from && mins(tm.to) <= mins(tm.from)) return msg("終わりの時刻は、はじまりより後にして");
-    if (tm.m === "none") { tm.from = ""; tm.to = ""; }
+    const tv = timeVal(msg); if (!tv) return; const { time: tm, slot } = tv;
     const goals = [...sheet.querySelectorAll("#edGoals [aria-pressed=true]")].map(b => +b.dataset.v);
     if (!goals.length) return msg("大目標を1つ以上選んで");
     const rep = { t: segVal($("edRep")), days: [...sheet.querySelectorAll("#edDays [aria-pressed=true]")].map(b => +b.dataset.v), weeks: [...sheet.querySelectorAll("#edWeeks [aria-pressed=true]")].map(b => +b.dataset.v), n: Math.max(1, +$("edN").value || 1) };
     if (rep.t === "monthly" && (!rep.weeks.length || !rep.days.length)) return msg("第〇週は、週と曜日を1つずつ以上選んで");
-    const sv = segVal($("edSlot")), slot = sv === "" ? null : +sv;
     const wasRep = repeating(t), nunit = $("edNunit").value.trim();
     if (rep.t !== "none" && segVal($("edKind")) === "num" && !nunit) { $("edNunit").scrollIntoView({ block: "center" }); $("edNunit").focus(); return msg("数値の単位を入れて（例：回、km、ページ）"); }
     if ($("edSubNew").value.trim()) addSub();   // 「足す」を押し忘れて保存しても、打った名前を落とさない
-    const rows = [...$("edSubs").children].map(r => ({ id: r.dataset.id, name: rowName(r), y: KANJI.test(rowName(r)) ? hira(rowY(r)) : "", on: !r.classList.contains("off"), n: +r.dataset.n || 0, always: r.querySelector("[data-star]").getAttribute("aria-pressed") === "true" })).filter(x => x.name);
+    const rows = [...$("edSubs").children].map(r => ({ id: r.dataset.id, o: r.dataset.o, name: rowName(r), y: KANJI.test(rowName(r)) ? hira(rowY(r)) : "", on: !r.classList.contains("off"), n: +r.dataset.n || 0, always: r.querySelector("[data-star]").getAttribute("aria-pressed") === "true" })).filter(x => x.name);
+    const old = t.subs, oldAll = new Set([...t.shelf, ...t.subs.filter(x => !x.only)].map(x => x.name)), had = new Set(old.map(x => x.name)), pk = rep.t !== "none" && segVal($("edKind")) === "pick";
     const shelf = rep.t === "none" ? t.shelf : rows.map(x => ({ name: x.name, n: x.n || +x.on, always: x.always, ...(x.y ? { y: x.y } : {}) }));
-    const carried = Object.fromEntries(t.subs.map(s => [s.id, s.carry]));
-    const oldSubs = Object.fromEntries(t.subs.map(s => [s.id, s.done]));
     Object.assign(t, { kind: segVal($("edKind")), subSort: segVal($("edSort")), nunit, shelf, name, tier: +segVal($("edTier")), goals, due, rep, slot, time: tm, memo: $("edMemo").value.trim(),
-      subs: rows.filter(x => x.on).map(x => ({ id: x.id, name: x.name, done: !!oldSubs[x.id], ...(x.y ? { y: x.y } : {}), ...(carried[x.id] ? { carry: true } : {}) })) });
+      subs: rows.filter(x => pk ? x.always || had.has(x.o) : x.on).map(x => { const p = old.find(y => y.name === x.o); return { id: x.id, name: x.name, done: !!p?.done, ...(x.y ? { y: x.y } : {}), ...(p?.carry ? { carry: true } : {}) }; }).concat(wasRep && rep.t !== "none" ? old.filter(x => x.only) : []) });
+    // すでに分かれている今日から先の分にも、名前の変更・外したもの・足したものを伝える（その日だけ足したものは残す）
+    if (wasRep && repeating(t)) for (const [k, x] of Object.entries(t.days)) {
+      if (k < todayS() || !x.subs || closedOn(t, k)) continue;
+      const out = []; for (const y of x.subs) { const r0 = rows.find(q => q.o === y.name); if (y.only || !oldAll.has(y.name)) out.push(y); else if (r0 && (pk || r0.on || y.done)) out.push({ ...y, name: r0.name, ...(r0.y ? { y: r0.y } : {}) }); }
+      for (const y of t.subs) if (!had.has(rows.find(q => q.name === y.name)?.o) && !out.some(z => z.name === y.name)) out.push({ ...y, done: false });
+      x.subs = out;
+    }
     if (repeating(t)) { if (!wasRep) { t.start = todayS(); t.doneDates = {}; t.doneOn = ""; t.date = ""; } }
     else { t.date = date; if (wasRep) { t.doneOn = ""; t.doneDates = {}; } }
     save(); closeSheet(); render();
   };
 }
-function edRows(t) {   // ルーチンは一覧の順、1回だけのものは小タスクの順
+function edRows(t) {   // カレンダーで足した、その日だけの小タスク（only）は出さない。
+  if (repeating(t)) t = { ...t, subs: t.subs.filter(x => !x.only) };
+  // ルーチンは一覧の順、1回だけのものは小タスクの順
   const on = new Map(t.subs.map(x => [x.name, x])), inShelf = new Map(t.shelf.map(x => [x.name, x]));
   const a = t.subs.map(x => ({ ...inShelf.get(x.name), ...x, on: true })), b = t.shelf.map(x => on.has(x.name) ? { ...x, ...on.get(x.name), on: true } : { ...x, id: newId(), on: false });
   return repeating(t) ? [...b, ...a.filter(x => !inShelf.has(x.name))] : [...a, ...b.filter(x => !x.on)];
 }
-const subRow = x => `<div class="row${x.on ? "" : " off"}${KANJI.test(x.name) ? " kj" : ""}" data-id="${x.id}" data-n="${x.n || 0}"><span class="grip" role="img" aria-label="動かす"></span><button type="button" class="x star" data-pick aria-pressed="${!!x.on}">出す</button><span class="nmc"><input class="txt" data-sname value="${esc(x.name)}" aria-label="小タスク"><input class="yomi" data-sy value="${esc(x.y || "")}" placeholder="よみ（ひらがな）" aria-label="よみ"></span>${x.done ? "<span class='hint'>済</span>" : ""}<button type="button" class="x star" data-star aria-pressed="${!!x.always}">いつも</button><button type="button" class="x" data-rmsub aria-label="外す">×</button></div>`;
+const subRow = x => `<div class="row${x.on ? "" : " off"}${KANJI.test(x.name) ? " kj" : ""}" data-id="${x.id}" data-o="${esc(x.o ?? "")}" data-n="${x.n || 0}"><span class="grip" role="img" aria-label="動かす"></span><button type="button" class="x star" data-pick aria-pressed="${!!x.on}">出す</button><span class="nmc"><input class="txt" data-sname value="${esc(x.name)}" aria-label="小タスク"><input class="yomi" data-sy value="${esc(x.y || "")}" placeholder="よみ（ひらがな）" aria-label="よみ"></span>${x.done ? "<span class='hint'>済</span>" : ""}<button type="button" class="x star" data-star aria-pressed="${!!x.always}">いつも</button><button type="button" class="x" data-rmsub aria-label="外す">×</button></div>`;
 const rowName = r => r.querySelector("[data-sname]").value.trim(), rowY = r => r.querySelector("[data-sy]").value.trim();
 function sortRows() {   // 五十音順は見た目の順（order）だけ変える。自由の順は行の並びのまま残る
   const kana = segVal($("edSort")) === "kana", rows = [...$("edSubs").children]; $("edSubs").classList.toggle("kana", kana); $("edSortRow").hidden = rows.length < 2 && !kana;
-  const word = segVal($("edKind")) === "pick" ? "今回" : "出す"; rows.forEach(r => { r.querySelector("[data-pick]").textContent = word; });
   rows.forEach(r => { r.classList.toggle("kj", KANJI.test(rowName(r))); r.style.order = ""; });
   if (kana) rows.map(r => ({ r, name: rowName(r), y: rowY(r) })).sort(kanaCmp).forEach((x, i) => { x.r.style.order = i; });
 }
