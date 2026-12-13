@@ -879,7 +879,6 @@ function countSince(hit) {
   }
   return n;
 }
-const countOf = g => countSince(e => (e.goals || []).includes(g));   // 大目標ごと
 const aimCount = id => countSince(e => e.aim === id);   // ティア1につないだタスク
 function histText(h, t) {
   const range = h.to != null ? `${t.prog?.unit || ""}${h.from}〜${h.to}` : "";
@@ -1105,7 +1104,7 @@ function renderGoals() {
   $("goalList").innerHTML = GOALS.map(g => {
     const list = aims.filter(a => a.goal === g.id).sort((a, b) => (!!a.achievedOn - !!b.achievedOn) || a.ord - b.ord);
     const linked = id => tasks.filter(t => !t.deleted && t.aim === id).length;
-    return `<section class="goal" style="--gc:${g.c}"><header><b>${g.id} ${g.name}</b><span><small>こなした数</small> ${countOf(g.id).toLocaleString()}</span></header>
+    return `<section class="goal" style="--gc:${g.c}"><header><b>${g.id} ${g.name}</b></header>
       <ul class="aims">${list.length ? list.map(a => `<li class="aim${a.achievedOn ? " ok" : ""}" data-aim="${a.id}">${tierMark(1)}
         <span class="an" data-aimact="edit"><b>${esc(a.name)}</b><small>${a.achievedOn ? `${wa(a.achievedOn)} 達成・` : ""}つないだタスク ${linked(a.id)}こ・こなした数 ${aimCount(a.id)}</small></span>
         <button type="button" class="aimbtn" data-aimact="${a.achievedOn ? "undo" : "done"}">${a.achievedOn ? "戻す" : "達成"}</button></li>`).join("")
