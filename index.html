@@ -134,6 +134,9 @@ nav.bottom button[aria-pressed="true"]::before { transform: scaleX(1); }
 /* タスクの行（一覧と日の画面で同じ形） */
 h2 { font-size: 12px; color: var(--muted); margin: 22px 2px 8px; font-weight: 700; display: flex; justify-content: space-between; letter-spacing: .3em; }
 h2 small { font-weight: 400; letter-spacing: .05em; }
+h2.fold { margin: 22px 0 10px; font-size: 16px; color: var(--ink); letter-spacing: .12em; border-bottom: 2px solid var(--line); }
+h2.fold button { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px; background: none; border: 0; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; }
+h2.fold button span { flex: 1; } h2.fold button:disabled { opacity: 1; } h2.fold button:disabled .cv { display: none; }
 ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .task { position: relative; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: var(--r); touch-action: pan-y; transition: opacity .3s, transform .3s, border-color .2s; }
 .task::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 2px; background: transparent; }
@@ -430,14 +433,14 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
       <div class="hint" id="addHint"></div>
     </form>
     <div class="filt" id="filt"></div>
-    <h2>ティア1 <small>目標</small></h2>
-    <ul class="aims boxed" id="listAim"></ul>
-    <h2>ルーチン</h2>
-    <ul class="tasks sortable" id="listRep"></ul>
-    <h2>日付あり</h2>
+    <h2 class="fold"><button type="button" data-fold="rep" aria-expanded="true"><span>ルーチン</span><small></small><i class="cv"></i></button></h2>
+    <ul class="tasks sortable bands" id="listRep"></ul>
+    <h2 class="fold"><button type="button" data-fold="dated" aria-expanded="true"><span>日付あり</span><small></small><i class="cv"></i></button></h2>
     <ul class="tasks sortable" id="listDated"></ul>
-    <h2>いつか <small>日付なし</small></h2>
+    <h2 class="fold"><button type="button" data-fold="later" aria-expanded="true"><span>いつか</span><small></small><i class="cv"></i></button></h2>
     <ul class="tasks sortable" id="listLater"></ul>
+    <h2 class="fold"><button type="button" data-fold="aim" aria-expanded="true"><span>ティア1</span><small></small><i class="cv"></i></button></h2>
+    <ul class="aims boxed" id="listAim"></ul>
     <h2 id="doneH">済んだ <small>1回だけのもの・この7日</small></h2>
     <ul class="aims boxed" id="listAimDone"></ul>
     <ul class="tasks" id="listDone"></ul>
@@ -865,7 +868,7 @@ const subsOn = (t, d) => repeating(t) && t.days[d]?.subs || t.subs;
 const subsFor = (t, d) => repeating(t) ? dayRec(t, d).subs ??= t.subs.map(x => ({ ...x, done: false })) : t.subs;
 function onDay(t, d) {
   const x = t.days[d] || {};
-  return { ...t, subs: subsOn(t, d), ord: x.ord ?? t.ord, dayMemo: x.memo || "", ...("slot" in x ? { slot: x.slot } : {}), ...(x.time ? { time: x.time } : {}) };
+  return { ...t, subs: subsOn(t, d), ord: x.ord ?? t.ord, fixed: x.ord != null, dayMemo: x.memo || "", ...("slot" in x ? { slot: x.slot } : {}), ...(x.time ? { time: x.time } : {}) };
 }
 const closedOn = (t, d) => doneOnDay(t, d) || !!t.missDates[d];
 const doneOnDay = (t, d) => repeating(t) ? !!t.doneDates[d] : !!t.doneOn;
@@ -938,6 +941,12 @@ function dueMark(t) {
   if (n === 1) return `<span class="due soon">明日まで</span>`;
   return `<span class="due">${wa(t.due)}まで</span>`;
 }
+// いつもの並び：時間帯ごとに、ルーチンが先・1回だけのものが後。カレンダーで並べ替えた日（fixed）は、その日の順
+const bandCmp = (a, b) => slotOf(a) - slotOf(b) || a.ord - b.ord;
+const dayCmp = (a, b) => slotOf(a) - slotOf(b) || !!b.fixed - !!a.fixed || (a.fixed ? 0 : repeating(b) - repeating(a)) || a.ord - b.ord;
+const dayList = d => tasksOn(d).map(t => onDay(t, d)).sort(dayCmp);
+const timed = t => t.time.m !== "none" && !!t.time.from;
+const barHtml = (s, n) => `<li class="sbar${s === 6 ? " skip" : ""}" data-slot="${s}"><span><b>${SLOTS[s]}</b><small>${n ? n + "こ" : ""}</small></span></li>`;
 function startBox(t) {   // 時間を決めたタスクは、始まりの時刻を名前の左に大きく出す
   const m = t.time;
   if (m.m === "none" || !m.from) return "";
@@ -1008,14 +1017,14 @@ function renderCal() {
 }
 // 日の画面：その日のタスクを、自分で決めた順に1列に並べる（時間の段はやめた。2026-12-09）
 function renderDay(d) {
-  const T = todayS(), list = tasksOn(d).map(t => onDay(t, d)).sort((a, b) => a.ord - b.ord);
+  const T = todayS(), list = dayList(d);
   $("calTitle").textContent = `${ymd(d)}${d === T ? " 今日" : ""}`;
   const miss = list.filter(t => missedOn(t, d)), open = list.filter(t => !doneOnDay(t, d) && !missedOn(t, d)), done = list.filter(t => doneOnDay(t, d));
   const items = s => open.filter(t => slotOf(t) === s).map(t => row(t, { date: d, cal: 1 })).join("");
   const n = s => open.filter(t => slotOf(t) === s).length;
-  const bar = s => `<li class="sbar${s === 6 ? " skip" : ""}" data-slot="${s}"><span><b>${SLOTS[s]}</b><small>${n(s) ? n(s) + "こ" : ""}</small></span></li>`;
+  const bar = s => barHtml(s, n(s));
   const later = tasks.filter(t => !t.deleted && !repeating(t) && !t.doneOn && !t.date && !t.due).length;
-  $("calBody").innerHTML = `${d === todayS() ? backupCard() : ""}${healthCard(d)}<ul class="tasks daylist">
+  $("calBody").innerHTML = `${d === todayS() ? backupCard() : ""}${healthCard(d)}<ul class="tasks daylist bands">
     ${n(0) ? bar(0) + items(0) : ""}${[1, 2, 3, 4, 5, 6].map(s => bar(s) + items(s)).join("")}</ul>
     ${later ? `<p class="more"><button type="button" class="ghost" data-act2="fromLater">いつかから持ってくる（${later}こ）</button></p>` : ""}
     ${done.length ? `<h2>済んだ <small>${done.length}こ</small></h2><ul class="tasks">${done.map(t => row(t, { date: d, cal: 1 })).join("")}</ul>` : ""}
@@ -1108,6 +1117,10 @@ function aimRow(a, mark) {
         <span class="an" data-aimact="edit"><b>${esc(a.name)}</b>${mark || a.achievedOn ? `<small>${mark ? goalMarks([a.goal]) + " " : ""}${a.achievedOn ? `${wa(a.achievedOn)} 達成` : ""}</small>` : ""}</span>
         <button type="button" class="aimbtn" data-aimact="${a.achievedOn ? "undo" : "done"}">${a.achievedOn ? "戻す" : "達成"}</button></li>`;
 }
+// タスク編集の見出しの開き閉じ。ほかの画面へ移ると元に戻る。絞っている間は、当てはまるものを全部開く
+const SEC0 = { rep: true, dated: true, later: true, aim: false };
+let secOpen = { ...SEC0 };
+const openSec = t => { secOpen[repeating(t) ? "rep" : t.date || t.due ? "dated" : "later"] = true; };
 function renderTasks() {
   const ag = $("addGoal");
   if (!ag.children.length) ag.innerHTML = GOALS.map(g => `<button type="button" data-v="${g.id}" style="--gc:${g.c}" aria-pressed="false">${g.s}</button>`).join("");
@@ -1116,17 +1129,22 @@ function renderTasks() {
   const live = tasks.filter(t => !t.deleted && (!tier || t.tier === tier) && hit(t.goals)).sort((a, b) => a.ord - b.ord);
   const aimL = aims.filter(a => (!tier || tier === 1) && hit([a.goal])).sort((a, b) => a.ord - b.ord);
   const recent7 = d => d && diffDays(d, T) <= 7;
-  const reps = live.filter(repeating);
+  const reps = live.filter(repeating).sort(bandCmp);
   const dated = live.filter(t => !repeating(t) && !t.doneOn && (t.date || t.due)).sort((a, b) => (a.date || a.due).localeCompare(b.date || b.due) || a.ord - b.ord);
   const later = live.filter(t => !repeating(t) && !t.doneOn && !t.date && !t.due);
   const done = live.filter(t => !repeating(t) && recent7(t.doneOn)).sort((a, b) => b.doneOn.localeCompare(a.doneOn));
   const aimOpen = aimL.filter(a => !a.achievedOn), aimDone = aimL.filter(a => recent7(a.achievedOn));
   // 絞っているときは、当てはまるもののない見出しごと隠す
-  const put = (id, rows, none) => { const ul = $(id); ul.innerHTML = rows.join("") || `<li class="empty">${none}</li>`; ul.hidden = ul.previousElementSibling.hidden = on && !rows.length; };
-  put("listAim", aimOpen.map(a => aimRow(a, true)), "ティア1はまだない");
-  put("listRep", reps.map(t => row({ ...t, subs: subsOn(t, T) }, { list: 1 })), "ルーチンのタスクはない");
-  put("listDated", dated.map(t => row(t, { list: 1, date: T, done: false })), "日付のあるタスクはない");
-  put("listLater", later.map(t => row(t, { list: 1, done: false })), "いつかやることはない");
+  const put = (key, id, n, rows, none) => {
+    const ul = $(id), h = ul.previousElementSibling, b = h.firstElementChild, open = on || secOpen[key];
+    ul.innerHTML = rows || `<li class="empty">${none}</li>`; h.hidden = on && !n; ul.hidden = h.hidden || !open;
+    b.disabled = on; b.setAttribute("aria-expanded", open); b.querySelector("small").textContent = n ? n + "こ" : ""; b.querySelector(".cv").classList.toggle("up", open);
+  };
+  const band = s => { const L = reps.filter(t => slotOf(t) === s); return L.length || s && !on ? barHtml(s, L.length) + L.map(t => row({ ...t, subs: subsOn(t, T) }, { list: 1 })).join("") : ""; };
+  put("rep", "listRep", reps.length, reps.length ? [0, 1, 2, 3, 4, 5, 6].map(band).join("") : "", "ルーチンのタスクはない");
+  put("dated", "listDated", dated.length, dated.map(t => row(t, { list: 1, date: T, done: false })).join(""), "日付のあるタスクはない");
+  put("later", "listLater", later.length, later.map(t => row(t, { list: 1, done: false })).join(""), "いつかやることはない");
+  put("aim", "listAim", aimOpen.length, aimOpen.map(a => aimRow(a, true)).join(""), "ティア1はまだない");
   $("listAimDone").innerHTML = aimDone.map(a => aimRow(a, true)).join(""); $("listAimDone").hidden = !aimDone.length;
   $("listDone").innerHTML = done.map(t => row(t, { list: 1, date: t.doneOn, done: true })).join("");
   $("doneH").hidden = !done.length && !aimDone.length;
@@ -1585,10 +1603,11 @@ $("addForm").addEventListener("submit", e => {
   if (!goals.length) { toast("大目標（趣味〜交友）を選んで"); return; }
   if (tier === 1) {
     aims.push(normAim({ id: newId(), goal: goals[0], name, created: Date.now(), ord: aims.reduce((m, a) => Math.max(m, a.ord), -1) + 1 }));
+    secOpen = { rep: false, dated: false, later: false, aim: true };   // 足したティア1を見せる
     save(); $("name").value = ""; render(); toast(`ティア1「${name}」を足した（${GOAL[goals[0]].s}）`); return;
   }
   const ord = tasks.reduce((m, t) => Math.max(m, t.ord), -1) + 1, date = whenVal("addWhen");
-  tasks.push(normTask({ id: newId(), name, tier, tv: 2, goals, cat: "", created: Date.now(), ord, date }));
+  tasks.push(normTask({ id: newId(), name, tier, tv: 2, goals, cat: "", created: Date.now(), ord, date })); openSec(tasks[tasks.length - 1]);
   save(); $("name").value = ""; render(); ctx();
   toast(`「${name}」を足した${date ? `（${md(date)}）` : "（いつか）"}`);
 });
@@ -1596,9 +1615,11 @@ $("addForm").addEventListener("submit", e => {
 // ---- 操作 ----
 document.addEventListener("click", e => {
   const sc = e.target.closest("[data-screen]");
-  if (sc) { screen = sc.dataset.screen; store("screen", screen); renderDay.scrolled = false; render(); scrollTo(0, 0); return; }
+  if (sc) { if (screen !== sc.dataset.screen) secOpen = { ...SEC0 }; screen = sc.dataset.screen; store("screen", screen); renderDay.scrolled = false; render(); scrollTo(0, 0); return; }
   const vb = e.target.closest("#viewSeg button");
   if (vb) { view = vb.dataset.v; store("view", view); render(); return; }
+  const fo = e.target.closest("[data-fold]");
+  if (fo) { secOpen[fo.dataset.fold] = !secOpen[fo.dataset.fold]; renderTasks(); return; }
   const gd = e.target.closest("[data-goday]");
   if (gd) { cur = gd.dataset.goday; view = "day"; store("view", view); renderDay.scrolled = false; render(); scrollTo(0, 0); return; }
   const a2 = e.target.closest("[data-act2]");
@@ -1641,7 +1662,9 @@ document.addEventListener("pointerdown", e => {
   const h = e.target.closest(".handle");
   if (h) {
     const li = h.closest(".task"); e.preventDefault(); h.setPointerCapture(e.pointerId);
-    drag = { li, ul: li.parentElement, y: e.clientY }; li.classList.add("dragging"); return;
+    drag = { li, ul: li.parentElement, y: e.clientY, pin: null, out: false, was: [...li.parentElement.querySelectorAll(":scope > .task")].map(x => x.dataset.id), from: bandOfLi(li) };
+    if (drag.ul.classList.contains("bands")) { const t = byId(li.dataset.id), v = li.closest("#calBody") ? onDay(t, dateOfLi(li)) : t; if (timed(v)) drag.pin = slotOf(v); }   // 時刻を決めたものは、その時間帯の中だけ
+    li.classList.add("dragging"); return;
   }
   const li = e.target.closest(".task"); if (!li || li.classList.contains("isdone") || li.classList.contains("ismiss") || e.target.closest("button, input, label, .subs")) return;
   sw = { li, x: e.clientX, y: e.clientY, dx: 0, on: false };
@@ -1649,10 +1672,12 @@ document.addEventListener("pointerdown", e => {
 document.addEventListener("pointermove", e => {
   if (drag) {
     drag.li.style.transform = `translateY(${e.clientY - drag.y}px)`;
+    drag.out = false;
     const sibs = [...drag.ul.children].filter(x => x !== drag.li && (x.classList.contains("task") || x.classList.contains("sbar")));
     for (const s of sibs) {
       const r = s.getBoundingClientRect();
-      if (e.clientY > r.top && e.clientY < r.bottom) {   // 起きるより上・寝るより下には行かない
+      if (e.clientY > r.top && e.clientY < r.bottom) {
+        if (drag.pin != null) { if (bandOfLi(s) !== drag.pin) drag.out = true; if (drag.out || s.classList.contains("sbar")) break; }   // 起きるより上・寝るより下には行かない
         const before = s.classList.contains("first") ? false : s.classList.contains("last") ? true : e.clientY < r.top + r.height / 2, old = drag.li.getBoundingClientRect().top;
         drag.ul.insertBefore(drag.li, before ? s : s.nextSibling);
         drag.y += drag.li.getBoundingClientRect().top - old;
@@ -1673,17 +1698,26 @@ document.addEventListener("pointermove", e => {
 });
 document.addEventListener("pointerup", endPointer);
 document.addEventListener("pointercancel", endPointer);
+// 上にある仕切りの時間帯。仕切りがなければ null
+function bandOfLi(li) { let p = li; while (p && !p.classList.contains("sbar")) p = p.previousElementSibling; return p ? +p.dataset.slot : null; }
+const keptToday = t => repeating(t) && occurs(t, todayS()) && t.days[todayS()]?.ord != null;   // 今日は並べ替えてあるので、いつもの並びを変えても動かない
 function endPointer() {
   if (drag) {
-    const { li, ul } = drag; drag = null;
+    const { li, ul, pin, out, was, from } = drag; drag = null;
     li.classList.remove("dragging"); li.style.transform = "";
-    if (ul.classList.contains("daylist")) {   // 上にある仕切りの時間帯にする
-      let p = li.previousElementSibling; while (p && !p.classList.contains("sbar")) p = p.previousElementSibling;
-      // カレンダーで動かしたのは、その日だけ
-      const d = dateOfLi(li); dayRec(byId(li.dataset.id), d).slot = p ? +p.dataset.slot : 0;
-      [...ul.querySelectorAll(":scope > .task")].forEach((x, i) => dayRec(byId(x.dataset.id), d).ord = i - 1e4); save(); render(); return;
+    const ids = [...ul.querySelectorAll(":scope > .task")].map(x => x.dataset.id), t = byId(li.dataset.id), say = () => { if (out) toast(`時刻を決めたタスクは「${SLOTS[pin]}」の中だけで動かせる`); };
+    if (ids.every((id, i) => id === was[i]) && bandOfLi(li) === from) { render(); return say(); }   // 動いていない
+    if (ul.classList.contains("daylist")) {
+      // カレンダーで動かしたのは、その日だけ。ルーチンは時間帯と時刻も写しておき、あとでもとを変えても、この日の形を保つ
+      const d = dateOfLi(li), L = dayList(d), open = new Set(ids), seq = ids.slice();
+      L.map(v => open.has(v.id) ? seq.shift() : v.id).forEach((id, i) => { const v = L.find(x => x.id === id), x = dayRec(byId(id), d); x.ord = i - 1e4; if (repeating(v)) { x.slot = v.slot; x.time = { ...v.time }; } });
+      if (pin == null) dayRec(t, d).slot = bandOfLi(li) ?? 0;
+      save(); render(); return say();
     }
-    reorder([...ul.querySelectorAll(":scope > .task")].map(x => x.dataset.id)); return;
+    let kept = false;
+    if (ul.id === "listRep" && pin == null) { const b = bandOfLi(li) ?? (ul.querySelector('[data-slot="1"]') ? 0 : slotOf(t)); if (b !== slotOf(t)) t.slot = b; }   // ルーチンの時間帯も変わる
+    if (ul.id === "listRep") kept = keptToday(t);
+    reorder(ids); if (out) say(); else if (kept) toast("今日は並べ替えてあるので、カレンダーは明日から変わる"); return;
   }
   if (!sw) return;
   const { li, dx, on } = sw; sw = null; if (!on) return;
@@ -1821,8 +1855,8 @@ function openDay(t, d) {
     const tv = timeVal(msg); if (!tv) return;
     if (h && k === "num" && $("dyNum").value.trim() === "") return msg("数値を入れて");
     if (showSubs && $("dyNew").value.trim()) addNew();
-    const x = { ...x0 }, memo = $("dyMemo").value.trim(), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), base = [t.slot ?? (t.time.m === "none" ? 0 : null), t.time.m, t.time.from, t.time.to];
-    if (same([tv.slot, tv.time.m, tv.time.from, tv.time.to], base)) { delete x.slot; delete x.time; } else { x.slot = tv.slot; x.time = tv.time; }   // もとと同じに戻したら、その日だけの形は持たない
+    const x = { ...x0 }, memo = $("dyMemo").value.trim(), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), timeOf = q => [q.slot ?? (q.time.m === "none" ? 0 : null), q.time.m, q.time.from, q.time.to], nowT = [tv.slot, tv.time.m, tv.time.from, tv.time.to];
+    if (same(nowT, timeOf(v))) { /* 変えていない */ } else if (x.ord == null && same(nowT, timeOf(t))) { delete x.slot; delete x.time; } else { x.slot = tv.slot; x.time = tv.time; }   // もとと同じに戻したら、その日だけの形は持たない
     if (memo) x.memo = memo; else delete x.memo;
     if (showSubs) {
       const on = [...$("dySubs").querySelectorAll('[aria-pressed="true"]')], now = new Map(v.subs.map(y => [y.name, y])), known = new Set([...t.shelf, ...t.subs].map(y => y.name));
@@ -1919,6 +1953,7 @@ function openEdit(t) {
     const rows = [...$("edSubs").children].map(r => ({ id: r.dataset.id, o: r.dataset.o, name: rowName(r), y: KANJI.test(rowName(r)) ? hira(rowY(r)) : "", on: !r.classList.contains("off"), n: +r.dataset.n || 0, always: r.querySelector("[data-star]").getAttribute("aria-pressed") === "true" })).filter(x => x.name);
     const old = t.subs, oldAll = new Set([...t.shelf, ...t.subs.filter(x => !x.only)].map(x => x.name)), had = new Set(old.map(x => x.name)), pk = rep.t !== "none" && segVal($("edKind")) === "pick";
     const shelf = rep.t === "none" ? t.shelf : rows.map(x => ({ name: x.name, n: x.n || +x.on, always: x.always, ...(x.y ? { y: x.y } : {}) }));
+    const moved = JSON.stringify([t.slot ?? (t.time.m === "none" ? 0 : null), t.time]) !== JSON.stringify([slot, tm]);
     Object.assign(t, { kind: segVal($("edKind")), subSort: segVal($("edSort")), nunit, shelf, name, tier: +segVal($("edTier")), goals, due, rep, slot, time: tm, memo: $("edMemo").value.trim(),
       subs: rows.filter(x => pk ? x.always || had.has(x.o) : x.on).map(x => { const p = old.find(y => y.name === x.o); return { id: x.id, name: x.name, done: !!p?.done, ...(x.y ? { y: x.y } : {}), ...(p?.carry ? { carry: true } : {}) }; }).concat(wasRep && rep.t !== "none" ? old.filter(x => x.only) : []) });
     // すでに分かれている今日から先の分にも、名前の変更・外したもの・足したものを伝える（その日だけ足したものは残す）
@@ -1930,7 +1965,9 @@ function openEdit(t) {
     }
     if (repeating(t)) { if (!wasRep) { t.start = todayS(); t.doneDates = {}; t.doneOn = ""; t.date = ""; } }
     else { t.date = date; if (wasRep) { t.doneOn = ""; t.doneDates = {}; } }
-    save(); closeSheet(); render();
+    if (moved && !repeating(t)) for (const x of Object.values(t.days)) { delete x.slot; delete x.time; }   // 1回だけのものは、ここで決めた時間帯が優先
+    openSec(t); save(); closeSheet(); render();
+    if (moved && keptToday(t)) toast("今日は並べ替えてあるので、カレンダーは明日から変わる");
   };
 }
 function edRows(t) {   // カレンダーで足した、その日だけの小タスク（only）は出さない。
