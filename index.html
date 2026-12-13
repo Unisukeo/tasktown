@@ -34,6 +34,7 @@
   --shadow: none; color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
+html.lock { overflow: hidden; }   /* 下から出る画面を開いている間、後ろは動かさない */
 html, body { margin: 0; }
 body { background: var(--bg); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 28px 28px; background-attachment: fixed;
   color: var(--ink); font: 16px/1.5 "BIZ UDPGothic", "BIZ UDPゴシック", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, sans-serif; letter-spacing: .02em; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
@@ -83,6 +84,7 @@ nav.bottom button[aria-pressed="true"]::before { transform: scaleX(1); }
 #viewSeg button:last-child { border-radius: 0 4px 4px 0; }
 .seg.five { display: grid; grid-template-columns: repeat(5, 1fr); flex: 1; min-width: 0; }   /* 5つの大目標は1行に */
 .seg.five button { padding: 0 2px; justify-content: center; white-space: nowrap; min-width: 0; }
+.seg .br { flex-basis: 100%; height: 0; margin-top: -6px; }
 .seg.days button { min-width: 40px; padding: 0; justify-content: center; }
 .lbl { font-size: 12px; color: var(--muted); width: 4em; flex: none; }
 /* ティアの印：棒の数（ティア3 1本・ティア2 2本・ティア1 3本） */
@@ -213,8 +215,8 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .go { height: 44px; padding: 0 20px; border: 0; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font-weight: 700; letter-spacing: .2em; cursor: pointer; box-shadow: var(--glow); }
 
 /* 下から出る画面（ボトムシート） */
-.sheet-wrap { position: fixed; inset: 0; z-index: 50; background: rgba(4, 8, 12, .5); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); display: flex; align-items: flex-end; justify-content: center; }
-.sheet { position: relative; background: var(--panel); width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; border: 1px solid var(--line); border-bottom: 0; border-radius: 12px 12px 0 0; padding: 20px max(16px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px); animation: up .22s ease-out; }
+.sheet-wrap { position: fixed; inset: 0; z-index: 50; background: rgba(4, 8, 12, .6); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { position: relative; background: var(--panel); width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-bottom: 0; border-radius: 12px 12px 0 0; padding: 20px max(16px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px); animation: up .22s ease-out; }
 .sheet::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 3px; margin-left: -18px; background: var(--line); border-radius: 2px; }
 @keyframes up { from { transform: translateY(40px); } }
 .sheet h3 { margin: 0 0 12px; font-size: 16px; letter-spacing: .06em; padding-left: 10px; border-left: 3px solid var(--accent); }
@@ -223,8 +225,9 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .f .sec > b { font-size: 12px; color: var(--muted); letter-spacing: .2em; }
 .f textarea { width: 100%; min-height: 70px; border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; background: var(--panel2); font-size: 16px; resize: vertical; }
 .drum { position: relative; width: 100%; border: 1px solid var(--line); border-radius: 4px; background: var(--panel2); overflow: hidden; }
-.dval { display: block; padding: 8px 12px; text-align: center; font-size: 16px; border-bottom: 1px solid var(--line2); background: var(--panel); }
-.dcols { position: relative; display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
+.dval { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 42px; border: 0; padding: 0 12px; font-size: 16px; background: var(--panel); cursor: pointer; }
+.dval small { font-size: 12px; color: var(--accent); }
+.dcols { border-top: 1px solid var(--line2); position: relative; display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
 .dcols::before { content: ""; position: absolute; left: 8px; right: 8px; top: 72px; height: 36px; border-radius: 4px; background: var(--accent-soft); }   /* 真ん中の段 */
 .dcol { position: relative; height: 180px; overflow-y: scroll; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; padding: 72px 0; box-sizing: border-box; -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); }
 .dcol::-webkit-scrollbar { display: none; }
@@ -252,7 +255,10 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .x { min-width: 40px; height: 40px; padding: 0 8px; border: 1px solid var(--line); background: var(--panel2); border-radius: 4px; cursor: pointer; flex: none; color: var(--muted); }
 .star { font-size: 12px; }
 .star[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
-.hist { display: grid; gap: 2px; max-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; font-size: 13px; }
+.hist { display: grid; gap: 2px; border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; font-size: 13px; }
+#edHist summary { min-height: 36px; display: flex; align-items: center; font-size: 13px; color: var(--accent); cursor: pointer; }
+#edHist summary::before { content: "▸"; margin-right: 6px; }
+#edHist[open] summary::before { content: "▾"; }
 .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .btns button { min-height: 44px; padding: 0 16px; border-radius: 4px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; font-weight: 700; }
 .btns .pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); flex: 1; letter-spacing: .2em; box-shadow: var(--glow); }
@@ -814,7 +820,7 @@ function normTask(t, i) {   // 古い形（試作1〜3）も読めるように
   t.rep.days ??= []; t.rep.weeks ??= []; t.rep.n ??= 2; t.slot ??= null;
   t.ord ??= i; t.due ??= ""; t.memo ??= ""; t.subs ??= []; t.after ??= [];
   t.kind ??= "same"; t.history ??= []; t.prog ??= null; t.shelf ??= []; t.subSort ??= "free"; t.missDates ??= {}; t.nunit ??= "";
-  t.time ??= { m: "none", from: "", to: "" }; t.place ??= {}; t.doneDates ??= {};
+  t.time ??= { m: "none", from: "", to: "" }; if (t.time.m === "win") t.time.m = "at"; t.place ??= {}; t.doneDates ??= {};
   if ("today" in t) { if (t.date == null && t.today) t.date = t.today; delete t.today; }   // 試作2・3の「今日やる」
   t.date ??= ""; t.doneOn ??= "";
   if (t.rep.t !== "none") {
@@ -861,6 +867,7 @@ function tasksOn(d) {
     return day === d || (d === T && day < T);
   }).sort((a, b) => a.ord - b.ord);
 }
+const hasSubs = t => !["vary", "num"].includes(kindOf(t));   // 小タスクを使うのは 定型・選択・1回だけ
 const missedOn = (t, d) => !!t.missDates[d] && !doneOnDay(t, d);   // その日は「実行できなかった」にした。1回だけのタスクは、次の日にまた出る
 // トークン：共通の1種類。新しい街を始めたとき（machi.start）からの分だけ数える。2つ以上の大目標に効くタスクも、入るのは1回分
 function tokensAll() {
@@ -910,7 +917,7 @@ function slotOf(t) {
   return h < 7 ? 1 : h < 11 ? 2 : h < 15 ? 3 : h < 18 ? 4 : 5;
 }
 function dueMark(t) {
-  if (!t.due || t.doneOn) return "";
+  if (!t.due || t.doneOn || repeating(t)) return "";   // 締め切りは1回だけのタスクのもの
   const n = diffDays(todayS(), t.due);
   if (n < 0) return `<span class="due late">締切 ${wa(t.due)} 過ぎ</span>`;
   if (n === 0) return `<span class="due soon">今日まで</span>`;
@@ -920,8 +927,8 @@ function dueMark(t) {
 function startBox(t) {   // 時間を決めたタスクは、始まりの時刻を名前の左に大きく出す
   const m = t.time;
   if (m.m === "none" || !m.from) return "";
-  const sub = m.m === "win" ? `〜${hm(m.to)}の間` : m.to ? `〜${hm(m.to)}` : "から";
-  return `<div class="st${m.m === "win" ? " win" : ""}"><b>${hm(m.from)}</b><small>${sub}</small></div>`;
+  const sub = m.to ? `〜${hm(m.to)}` : "から";
+  return `<div class="st"><b>${hm(m.from)}</b><small>${sub}</small></div>`;
 }
 function isLate(t, d) {   // 過ぎたのに済んでいない（しないこと は赤くしない）
   if (doneOnDay(t, d) || missedOn(t, d) || t.slot === 6) return false;
@@ -931,7 +938,6 @@ function isLate(t, d) {   // 過ぎたのに済んでいない（しないこと
   if (!repeating(t) && (t.date || t.due) < T) return true;
   const now = nowMins(), m = t.time;
   if (m.m === "at" && m.from) return mins(m.to || m.from) < now;
-  if (m.m === "win" && m.to) return mins(m.to) < now;
   return false;
 }
 const skipped = t => t.slot === 6;
@@ -941,7 +947,7 @@ function row(t, o = {}) {
   const d = o.date || todayS(), isDone = o.done ?? doneOnDay(t, d), isMiss = !isDone && o.done === undefined && missedOn(t, d);
   const T = TIERS[t.tier], k = kindOf(t);
   const ok = t.subs.filter(x => x.done).length;
-  const canOpen = !isDone && !isMiss && (t.subs.length || k === "pick");
+  const canOpen = !isDone && !isMiss && hasSubs(t) && (t.subs.length || k === "pick");
   const open = expanded.has(t.id) && canOpen;
   const last = (k === "vary" || k === "num") && !isMiss ? lastText(t) : "";
   const shelf = k === "pick" ? subView(t, t.shelf.filter(x => !t.subs.some(y => y.name === x.name))) : [];
@@ -955,8 +961,7 @@ function row(t, o = {}) {
       ${startBox(t)}<div class="body" data-act="edit"><div class="nm">${esc(t.name)}</div>
         <div class="meta"><span class="tb">${tierMark(t.tier)}${T.name}</span>${goalMarks(t.goals)}${isModel(t.id) ? `<span class="tag">見本</span>` : ""}${dateLbl}${carriedFrom}${dueMark(t)}${repeating(t) ? `<span>ルーチン：${repText(t.rep)}${k !== "same" ? "・" + KIND_NAME[k] : ""}</span>` : ""}${t.memo ? "<span>メモあり</span>" : ""}
           ${canOpen ? `<button class="prog" type="button" data-act="subs" aria-expanded="${!!open}">${t.subs.length ? `小タスク ${ok}/${t.subs.length}` : "今回の小タスクを選ぶ"}<i class="cv${open ? " up" : ""}"></i></button>` : ""}</div>
-        ${!isDone && last ? `<div class="last">${esc(last)}</div>` : ""}
-        ${!isDone && !isMiss && k === "vary" && t.prog ? `<div class="last">今日は ${esc(t.prog.unit)}${t.prog.last + 1} から</div>` : ""}</div>
+        ${!isDone && last ? `<div class="last">${esc(last)}</div>` : ""}</div>
       ${isDone || isMiss ? "" : `<button class="handle" type="button" aria-label="${esc(t.name)} を動かす"></button>`}
     </div>
     ${open ? `<ul class="subs">${subView(t, t.subs).map(x => `<li class="${x.done ? "ok" : ""}"><input type="checkbox" id="s_${x.id}_${d}" data-sub="${x.id}" ${x.done ? "checked" : ""}><label for="s_${x.id}_${d}">${esc(x.name)}${x.carry ? '<span class="carry">持ち越し</span>' : ""}</label></li>`).join("")}
@@ -1431,7 +1436,7 @@ function rollSubs() {
   }
   if (n) save();
 }
-const subsOf = t => t.subs.length ? { did: t.subs.filter(x => x.done).map(x => x.name), not: t.subs.filter(x => !x.done).map(x => x.name) } : {};   // 記録に残す、小タスクの結果
+const subsOf = t => t.subs.length && hasSubs(t) ? { did: t.subs.filter(x => x.done).map(x => x.name), not: t.subs.filter(x => !x.done).map(x => x.name) } : {};   // 記録に残す、小タスクの結果
 // 実行できなかった：その日の分を閉じる。トークンはなし。「選択」は残りを持ち越す。1回だけのタスクは、次の日にまた出る
 function miss(t, li, note) {
   const d = dateOfLi(li), name = t.name; delete t.snap; delete t.snapDate; const before = JSON.stringify(t), subLog = subsOf(t);
@@ -1480,20 +1485,18 @@ const lastText = t => { const L = t.history, e = L[L.length - 1], ok = L.findLas
 const lastHint = t => lastText(t) ? `<div class="hint">${esc(lastText(t))}</div>` : "";
 const rowOf = (t, d, li) => document.querySelector(`.task[data-id="${t.id}"][data-date="${d}"]`) || li;
 function openDetail(t, li, isMiss) {   // 入力：実行した・できなかったのときに、詳細を入力するか聞く
-  const p = isMiss ? null : t.prog, d = dateOfLi(li), go = note => { closeSheet(); (isMiss ? miss : complete)(t, rowOf(t, d, li), note); };
+  const d = dateOfLi(li), go = note => { closeSheet(); (isMiss ? miss : complete)(t, rowOf(t, d, li), note); };
   openSheet(`<h3>${esc(t.name)}　${isMiss ? "実行できなかった" : "実行した"}</h3><form class="f" id="vdForm" autocomplete="off">
     ${lastHint(t)}
     <label for="vdText"><b>詳細を入力する？</b></label>
     <input class="txt" id="vdText" placeholder="${isMiss ? "例：残業で時間がなかった" : "例：第2章"}" enterkeyhint="done">
-    ${p ? `<div class="row"><span class="lbl">どこまで</span>${esc(p.unit)}${p.last + 1} から <input class="num" id="vdTo" type="number" inputmode="numeric" aria-label="どこまで"> まで</div>` : ""}
     <div class="msg" id="vdMsg" role="alert"></div>
     <div class="btns"><button type="button" id="vdNo">やめる</button><button type="button" id="vdSkip">入力しない</button><button type="submit" class="pri">入力する</button></div></form>`);
   $("vdNo").onclick = closeSheet; $("vdSkip").onclick = () => go();
   $("vdForm").onsubmit = e => {
     e.preventDefault();
-    const note = { text: $("vdText").value.trim() }, v = p ? $("vdTo").value.trim() : "";
-    if (v) { const to = +v; if (!(to >= p.last + 1)) return $("vdMsg").textContent = `${p.unit}${p.last + 1} より後の数を入れて`; note.from = p.last + 1; note.to = to; }
-    if (!note.text && !v) return $("vdMsg").textContent = "何か入れて。いらなければ「入力しない」を";
+    const note = { text: $("vdText").value.trim() };
+    if (!note.text) return $("vdMsg").textContent = "何か入れて。いらなければ「入力しない」を";
     go(note);
   };
 }
@@ -1656,8 +1659,21 @@ function reorder(ids) {   // 見えている分の並びを、全体の並びの
 
 // ---- 下から出る画面 ----
 const sheet = $("sheet"), wrap = $("sheetWrap");
-function openSheet(html) { $("toast").hidden = true; undoFn = null; if (wrap.hidden) play("open"); sheet.innerHTML = html; wrap.hidden = false; }
-function closeSheet() { wrap.hidden = true; sheet.innerHTML = ""; }
+function openSheet(html) { $("toast").hidden = true; undoFn = null; if (wrap.hidden) play("open"); offVis(); sheet.innerHTML = html; sheet.scrollTop = 0; wrap.hidden = false; document.documentElement.classList.add("lock"); }
+function offVis() { if (sheet._vis) sheet.removeEventListener("segchange", sheet._vis); sheet._vis = null; }
+function closeSheet() { offVis(); wrap.hidden = true; sheet.innerHTML = ""; document.documentElement.classList.remove("lock"); }
+// 指で送る先が下から出る画面の中にないとき（暗い所・いちばん上や下）は、後ろの画面が代わりに動かないように止める
+let touchY = 0;
+wrap.addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
+wrap.addEventListener("touchmove", e => {
+  if (e.touches.length > 1 || !e.cancelable || e.target.closest(".grip")) return;
+  const dy = e.touches[0].clientY - touchY;
+  for (let x = e.target; x && x !== wrap; x = x.parentElement) {
+    const room = x.scrollHeight - x.clientHeight; if (room < 1 || !/auto|scroll/.test(getComputedStyle(x).overflowY)) continue;
+    if (dy > 0 ? x.scrollTop > 0 : x.scrollTop < room - 1) return;
+  }
+  e.preventDefault();
+}, { passive: false });
 wrap.addEventListener("click", e => { if (e.target === wrap) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !wrap.hidden) closeSheet(); });
 const segHtml = (id, items, c, cls = "", raw = false) => `<div class="seg ${cls}" id="${id}">${items.map(([v, l]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${String(v) === String(c)}">${raw ? l : esc(l)}</button>`).join("")}</div>`;
@@ -1667,22 +1683,28 @@ const ymd = v => { const [y, m, d] = v.split("-").map(Number); return `${y}年${
 const whenOf = v => v === todayS() ? "today" : v === addDays(todayS(), 1) ? "tomorrow" : v ? "pick" : "none";
 const whenHtml = (id, none, v, base) => `${segHtml(id, [["today", "今日"], ["tomorrow", "明日"], ["none", none], ["pick", "日付指定"]], whenOf(v))}<div class="drum" id="${id}D" data-v="${v || base || todayS()}" hidden></div>`;
 function whenVal(id) { const v = segVal($(id)); return v === "today" ? todayS() : v === "tomorrow" ? addDays(todayS(), 1) : v === "pick" ? $(id + "D").dataset.v : ""; }
-function drumVis(id) { const el = $(id + "D"), open = segVal($(id)) === "pick"; if (!open) el.hidden = true; else if (el.hidden) { el.hidden = false; drumShow(el); } }
+function drumVis(id, fold) {   // fold：編集を開いたときは日付だけ出す。ドラムが広がっていると、画面を送ろうとした指を受け止めてしまう
+  const el = $(id + "D"), open = segVal($(id)) === "pick";
+  if (!open) el.hidden = true; else if (el.hidden) { el.hidden = false; el.classList.toggle("fold", !!fold); drumShow(el); }
+}
 function drumShow(el) {   // 出すたびに作り直して、今の値の段へ合わせる（隠れている間はスクロールの位置が消えるため）
+  const head = `<button type="button" class="dval"><b>${ymd(el.dataset.v)}</b><small>${el.classList.contains("fold") ? "変える" : "閉じる"}</small></button>`;
+  if (el.classList.contains("fold")) { el.innerHTML = head; return; }
   const [y, m, d] = el.dataset.v.split("-").map(Number), ty = new Date().getFullYear(), y0 = Math.min(ty - 1, y), y1 = Math.max(ty + 10, y);
   const col = (a, b, u) => `<div class="dcol" data-from="${a}" tabindex="0" aria-label="${u}">${Array.from({ length: b - a + 1 }, (_, i) => `<span data-dn="${a + i}">${a + i}${u}</span>`).join("")}</div>`;
-  el.innerHTML = `<b class="dval" aria-live="polite"></b><div class="dcols">${col(y0, y1, "年")}${col(1, 12, "月")}${col(1, 31, "日")}</div>`;
+  el.innerHTML = `${head}<div class="dcols">${col(y0, y1, "年")}${col(1, 12, "月")}${col(1, 31, "日")}</div>`;
   [y - y0, m - 1, d - 1].forEach((n, i) => { el.querySelectorAll(".dcol")[i].scrollTop = n * DH; });
   drumRead(el);
 }
 function drumRead(el) {
   const cols = [...el.querySelectorAll(".dcol")], [y, m, d0] = cols.map(c => Math.min(c.children.length - 1, Math.max(0, Math.round(c.scrollTop / DH))) + +c.dataset.from);
   const last = new Date(y, m, 0).getDate(), d = Math.min(d0, last);   // 2月31日 のような日は、その月の最後の日に
-  el.dataset.v = `${y}-${pad(m)}-${pad(d)}`; el.querySelector(".dval").textContent = ymd(el.dataset.v);
+  el.dataset.v = `${y}-${pad(m)}-${pad(d)}`; el.querySelector(".dval b").textContent = ymd(el.dataset.v);
   [y, m, d].forEach((n, i) => [...cols[i].children].forEach(x => { x.classList.toggle("on", +x.dataset.dn === n); if (i === 2) x.classList.toggle("off", +x.dataset.dn > last); }));
   clearTimeout(el._t); if (d0 > last) el._t = setTimeout(() => cols[2].scrollTo({ top: (last - 1) * DH, behavior: "smooth" }), 160);
 }
 document.addEventListener("scroll", e => { const c = e.target; if (c.classList?.contains("dcol") && c.offsetParent) drumRead(c.closest(".drum")); }, true);
+document.addEventListener("click", e => { const h = e.target.closest(".dval"); if (h) { const el = h.parentElement; el.classList.toggle("fold"); drumShow(el); } });
 document.addEventListener("click", e => { const x = e.target.closest("[data-dn]"); if (!x) return; const c = x.parentElement; c.scrollTop = (x.dataset.dn - c.dataset.from) * DH; });
 
 function openFromLater(d) {   // いつかのタスクを、この日の予定にする
@@ -1708,24 +1730,21 @@ function openEdit(t) {
       <span class="hint" id="edKindHint"></span>
       <div class="row" id="edNumRow"><span class="lbl">単位</span><input class="num" id="edNunit" value="${esc(t.nunit)}" placeholder="例：回" aria-label="数値の単位"></div>
     </div>
-    <div class="sec"><b>小タスク</b>
+    <div class="sec" id="edSubSec"><b>小タスク</b>
       <div class="row nw"><input class="txt" id="edSubNew" data-yomi placeholder="小タスクの名前（例：牛乳）" aria-label="小タスクの名前" enterkeyhint="done"><button type="button" class="x" id="edSubAdd">足す</button></div>
       <div class="row" id="edSortRow"><span class="lbl">並べ方</span>${segHtml("edSort", [["free", "自由"], ["kana", "五十音順"]], t.subSort)}</div>
       <div class="ed-subs" id="edSubs">${edRows(t).map(subRow).join("")}</div>
       <span class="hint" id="edSubHint"></span>
     </div>
     <div class="sec" id="edDateSec"><b>やる日</b>${whenHtml("edWhen", "いつか", t.date)}</div>
-    <div class="sec"><b>締め切り</b>${whenHtml("edDue", "なし", t.due, t.date)}</div>
-    <div class="row"><span class="lbl">時間帯</span>${segHtml("edSlot", [["", "時刻から"], [0, "決めない"], ...[1, 2, 3, 4, 5, 6].map(s => [s, SLOTS[s]])], t.slot ?? (t.time.m === "none" ? 0 : ""))}</div>
+    <div class="sec" id="edDueSec"><b>締め切り</b>${whenHtml("edDue", "なし", t.due, t.date)}</div>
+    <div class="sec"><b>時間帯</b><div class="seg" id="edSlot">${[1, 2, 3, 4, 5, "br", 6, "", 0].map(v => v === "br" ? `<i class="br"></i>` : `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(t.slot ?? (t.time.m === "none" ? 0 : ""))}">${v === "" ? "時刻" : v === 0 ? "決めない" : SLOTS[v]}</button>`).join("")}</div></div>
     <div class="sec"><b>時間</b>
-      ${segHtml("edTm", [["none", "決めない"], ["at", "時刻"], ["win", "この間に"]], t.time.m)}
+      ${segHtml("edTm", [["none", "決めない"], ["at", "時刻"]], t.time.m)}
       <div class="row" id="edTmRow"><input class="time" type="time" id="edFrom" value="${esc(t.time.from)}" aria-label="から"> <span id="edTmMid">〜</span> <input class="time" type="time" id="edTo" value="${esc(t.time.to)}" aria-label="まで"></div>
       <span class="hint" id="edTmHint"></span>
     </div>
-    <div class="sec" id="edVary"><b>進み具合（ページや問題の番号で続きを出す。使わないなら単位を空に）</b>
-      <div class="row"><span class="lbl">単位</span><input class="num" id="edUnit" value="${esc(t.prog?.unit ?? "")}" placeholder="p." aria-label="単位"><span class="lbl">前回まで</span><input class="num" id="edLast" type="number" value="${t.prog?.last ?? 0}" aria-label="前回まで"></div>
-    </div>
-    <div class="sec" id="edHist"><b>これまでの記録</b><div class="hist">${t.history.slice(-60).reverse().map(h => `<div>${wa(h.date)}　${esc(histText(h, t))}</div>`).join("")}</div></div>
+    <details class="sec" id="edHist"><summary>これまでの記録（${Math.min(60, t.history.length)}件）</summary><div class="hist">${t.history.slice(-60).reverse().map(h => `<div>${wa(h.date)}　${esc(histText(h, t))}</div>`).join("")}</div></details>
     <div class="sec"><b>メモ</b><textarea id="edMemo">${esc(t.memo)}</textarea></div>
     <div class="msg" id="edMsg" role="alert"></div>
     <div class="btns"><button type="button" class="danger" id="edDel">消す</button><button type="button" id="edClose">閉じる</button><button type="submit" class="pri">保存</button></div>
@@ -1734,12 +1753,12 @@ function openEdit(t) {
     same: "毎回、同じ小タスクが出る。やったものにチェック。やらなかったものは、次の回に持ち越さない",
     pick: "毎回、一覧から小タスクを選ぶ。やらなかったものは、次の回へ持ち越す",
     vary: "「実行した」「実行できなかった」のときに、詳細を入力するか聞く。入力した中身は、次の回に「前回」として出る",
-    num: "「実行した」のときに、数値を入れる。単位は下で決めておく",
+    num: "「実行した」のときに、数値を入れる。単位を決めておく",
   };
-  const TM_HINT = { none: "時刻は決めない。予定の画面で、右の取っ手で並べた順にやる", at: "左の時刻は必ず入れる（終わりは空でもいい）", win: "この時間の間にやる。終わりを過ぎて済んでいないと赤くなる" };
+  const TM_HINT = { none: "時刻は決めない。予定の画面で、右の取っ手で並べた順にやる", at: "左の時刻は必ず入れる（終わりは空でもいい）" };
   const press = (id, v) => $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === String(v)));
   const vis = ev => {
-    // 時間帯と時間をそろえる：「時刻から」なら時刻は必ず入れる。時間帯を「決めない」にしたら時刻も外す。時刻を決めたら時間帯は「時刻から」
+    // 時間帯と時間をそろえる：「時刻」なら時刻は必ず入れる。時間帯を「決めない」にしたら時刻も外す。時刻を決めたら時間帯は「時刻」
     const by = ev?.target.id, noTm = segVal($("edTm")) === "none";
     if (by === "edSlot" && segVal($("edSlot")) === "" && noTm) press("edTm", "at");
     if (by === "edSlot" && segVal($("edSlot")) === "0") press("edTm", "none");
@@ -1747,15 +1766,14 @@ function openEdit(t) {
     $("edTm").querySelector('[data-v="none"]').hidden = segVal($("edSlot")) === "";
     const r = segVal($("edRep")), k = segVal($("edKind")), m = segVal($("edTm"));
     $("edDaysRow").hidden = r !== "weekly" && r !== "monthly"; $("edWeeksRow").hidden = r !== "monthly"; $("edNRow").hidden = r !== "every"; $("edKindRow").hidden = r === "none";
-    $("edVary").hidden = r === "none" || k !== "vary"; $("edNumRow").hidden = r === "none" || k !== "num"; $("edHist").hidden = r === "none" || !t.history.length;
+    $("edSubSec").hidden = r !== "none" && (k === "vary" || k === "num"); $("edDueSec").hidden = r !== "none"; $("edNumRow").hidden = r === "none" || k !== "num"; $("edHist").hidden = r === "none" || (k !== "vary" && k !== "num") || !t.history.length;
     $("edSubs").className = `ed-subs${r === "none" ? "" : " rep"}${r !== "none" && k === "pick" ? " pick" : ""}`; sortRows();
     $("edSubHint").textContent = r === "none" ? "全部チェックすると、このタスクも済になる" : k === "pick" ? "「今回」が青いものが、今回の分。「いつも」が青いものは、毎回はじめから選ばれる" : "「出す」が青いものが、毎回出る。回ごとに変えたいなら、型を「選択」に";
     $("edKindHint").textContent = r === "none" ? "" : KIND_HINT[k];
-    $("edDateSec").hidden = r !== "none"; drumVis("edWhen"); drumVis("edDue");
+    $("edDateSec").hidden = r !== "none"; drumVis("edWhen", !ev); drumVis("edDue", !ev);
     $("edTmRow").hidden = m === "none"; $("edTmHint").textContent = TM_HINT[m];
-    $("edTmMid").textContent = m === "win" ? "〜（この間に）" : "〜";
   };
-  vis(); if (sheet._vis) sheet.removeEventListener("segchange", sheet._vis); sheet._vis = vis; sheet.addEventListener("segchange", vis);
+  vis(); sheet._vis = vis; sheet.addEventListener("segchange", vis);
   const addSub = () => {
     const v = $("edSubNew").value.trim(); $("edSubNew").focus(); if (!v) return;
     const y = yomiOf($("edSubNew"), v), same = [...$("edSubs").children].find(x => rowName(x) === v);   // 一覧にある名前なら、それを選ぶ
@@ -1776,10 +1794,9 @@ function openEdit(t) {
     e.preventDefault();
     const msg = s => { $("edMsg").textContent = s; };
     const name = $("edName").value.trim(); if (!name) return msg("名前を入れて");
-    const due = whenVal("edDue"), date = whenVal("edWhen");
+    const due = segVal($("edRep")) === "none" ? whenVal("edDue") : "", date = whenVal("edWhen");
     const tm = { m: segVal($("edTm")), from: $("edFrom").value, to: $("edTo").value };
     if ((tm.m !== "none" || segVal($("edSlot")) === "") && !tm.from) { const m = "時刻を入れて。決めないなら、時間帯を「決めない」か「朝」などに"; $("edTmHint").innerHTML = `<span class="msg">${m}</span>`; $("edFrom").scrollIntoView({ block: "center" }); return msg(m); }
-    if (tm.m === "win" && !tm.to) return msg("「この間に」は終わりの時刻も入れて");
     if (tm.to && tm.from && mins(tm.to) <= mins(tm.from)) return msg("終わりの時刻は、はじまりより後にして");
     if (tm.m === "none") { tm.from = ""; tm.to = ""; }
     const goals = [...sheet.querySelectorAll("#edGoals [aria-pressed=true]")].map(b => +b.dataset.v);
@@ -1789,14 +1806,12 @@ function openEdit(t) {
     const sv = segVal($("edSlot")), slot = sv === "" ? null : +sv;
     const wasRep = repeating(t), nunit = $("edNunit").value.trim();
     if (rep.t !== "none" && segVal($("edKind")) === "num" && !nunit) { $("edNunit").scrollIntoView({ block: "center" }); $("edNunit").focus(); return msg("数値の単位を入れて（例：回、km、ページ）"); }
-    const unit = $("edUnit").value.trim();
-    const prog = unit ? { unit, last: Math.max(0, Math.floor(+$("edLast").value || 0)) } : null;
     if ($("edSubNew").value.trim()) addSub();   // 「足す」を押し忘れて保存しても、打った名前を落とさない
     const rows = [...$("edSubs").children].map(r => ({ id: r.dataset.id, name: rowName(r), y: KANJI.test(rowName(r)) ? hira(rowY(r)) : "", on: !r.classList.contains("off"), n: +r.dataset.n || 0, always: r.querySelector("[data-star]").getAttribute("aria-pressed") === "true" })).filter(x => x.name);
     const shelf = rep.t === "none" ? t.shelf : rows.map(x => ({ name: x.name, n: x.n || +x.on, always: x.always, ...(x.y ? { y: x.y } : {}) }));
     const carried = Object.fromEntries(t.subs.map(s => [s.id, s.carry]));
     const oldSubs = Object.fromEntries(t.subs.map(s => [s.id, s.done]));
-    Object.assign(t, { kind: segVal($("edKind")), subSort: segVal($("edSort")), nunit, prog, shelf, name, tier: +segVal($("edTier")), goals, due, rep, slot, time: tm, memo: $("edMemo").value.trim(),
+    Object.assign(t, { kind: segVal($("edKind")), subSort: segVal($("edSort")), nunit, shelf, name, tier: +segVal($("edTier")), goals, due, rep, slot, time: tm, memo: $("edMemo").value.trim(),
       subs: rows.filter(x => x.on).map(x => ({ id: x.id, name: x.name, done: !!oldSubs[x.id], ...(x.y ? { y: x.y } : {}), ...(carried[x.id] ? { carry: true } : {}) })) });
     if (repeating(t)) { if (!wasRep) { t.start = todayS(); t.doneDates = {}; t.doneOn = ""; t.date = ""; } }
     else { t.date = date; if (wasRep) { t.doneOn = ""; t.doneDates = {}; } }
