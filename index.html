@@ -1059,6 +1059,11 @@ function openHkDone(t, li) {
     health[d] = o; closeSheet(); complete(t, document.querySelector(`.task[data-id="${t.id}"][data-date="${d}"]`) || li);
   };
 }
+// 済を取り消したら、そのとき入れた数字もその日のヘルスケアから消す。同じ項目を入れるタスクがほかにも済なら残す
+function clearHk(t, d) {
+  const k = hkOf(t); if (!k || !health[d] || tasks.some(x => x !== t && !x.deleted && hkOf(x) === k && (repeating(x) ? x.doneDates[d] : x.doneOn === d))) return;
+  HK[k].f.forEach(f => delete health[d][f]); if (!Object.keys(health[d]).length) delete health[d];
+}
 const weekStart = d => addDays(d, -((toD(d).getDay() + 6) % 7));   // 月曜はじまり
 function dayStat(d) {
   const list = tasksOn(d).map(t => onDay(t, d)).filter(t => !skipped(t) && !repeating(t));
@@ -1508,13 +1513,13 @@ function complete(t, li, note) {
   celebrate(t.tier, r.left + r.width / 2, r.top + r.height / 2, Ti.tokens);
   if (li) li.classList.add("gone");
   setTimeout(render, li ? 280 : 0);
-  toast(`「${t.name}」 +${Ti.tokens} ${goalText(t)}${carried ? `（${carried}こ持ち越し）` : ""}`, () => { restore(t, before, d); delete t.snap; delete t.snapDate; logOf(t, "undo", Ti.tokens, { date: d }); save(); render(); });
+  toast(`「${t.name}」 +${Ti.tokens} ${goalText(t)}${carried ? `（${carried}こ持ち越し）` : ""}`, () => { restore(t, before, d); clearHk(t, d); delete t.snap; delete t.snapDate; logOf(t, "undo", Ti.tokens, { date: d }); save(); render(); });
 }
 function uncomplete(t, li) {
   const d = dateOfLi(li), Ti = TIERS[t.tier];
   if (t.snap && t.snapDate === d) restore(t, t.snap, d);
   else { if (repeating(t)) delete t.doneDates[d]; else t.doneOn = ""; t.history = t.history.filter(h => h.date !== d); }
-  delete t.snap; delete t.snapDate; logOf(t, "undo", Ti.tokens, { date: d }); save(); render();
+  clearHk(t, d); delete t.snap; delete t.snapDate; logOf(t, "undo", Ti.tokens, { date: d }); save(); render();
 }
 // 前回の中身。いちばん新しい回ができなかったときは、その前に実行した回も一緒に出す
 const lastText = t => { const L = t.history, e = L[L.length - 1], ok = L.findLast(h => !h.miss); return [ok, e].filter((h, i, a) => h && a.indexOf(h) === i).map(h => `前回（${wa(h.date)}）：${histText(h, t)}`).join("／").replace("／前回（", "／（"); };
