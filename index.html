@@ -869,8 +869,18 @@ function tokensAll() {
   }
   return n;
 }
-const countOf = g => log.reduce((s, e) => e.sub || !(e.goals || []).includes(g) ? s : s + (e.type === "done" ? 1 : e.type === "undo" ? -1 : 0), 0);   // 大目標ごとの、こなした数
-const aimCount = id => log.reduce((s, e) => e.aim !== id || e.sub ? s : s + (e.type === "done" ? 1 : e.type === "undo" ? -1 : 0), 0);   // ティア1につないだタスクをこなした数
+// こなした数：トークンと同じく、新しい街を始めたときからの分だけ。始める前に済ませたものを、あとから戻しても減らない
+function countSince(hit) {
+  let n = 0; const got = {};
+  for (const e of log) {
+    if (!(e.at >= machi.start) || e.sub || !hit(e)) continue;
+    if (e.type === "done") { n++; got[e.id] = (got[e.id] || 0) + 1; }
+    else if (e.type === "undo" && got[e.id]) { n--; got[e.id]--; }
+  }
+  return n;
+}
+const countOf = g => countSince(e => (e.goals || []).includes(g));   // 大目標ごと
+const aimCount = id => countSince(e => e.aim === id);   // ティア1につないだタスク
 function histText(h, t) {
   const range = h.to != null ? `${t.prog?.unit || ""}${h.from}〜${h.to}` : "";
   return [h.text, range].filter(Boolean).join(" ") || "（中身なし）";
