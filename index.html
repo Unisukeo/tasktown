@@ -245,6 +245,7 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .clock .dcols { grid-template-columns: 1fr 1fr; } .clock .dval { font-size: 22px; font-weight: 700; }
 .hclock { display: grid; gap: 4px; } .hclock .hl { display: flex; align-items: center; min-height: 34px; font-size: 13px; color: var(--muted); } .hclock .hl span { flex: 1; }
 .dcol { position: relative; height: 180px; overflow-y: scroll; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; padding: 72px 0; box-sizing: border-box; -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); }
+.hclock .dcol { height: 108px; padding: 36px 0; } .hclock .dcols::before { top: 36px; }   /* 2つ並べても画面に収まるように3段 */
 .dcol::-webkit-scrollbar { display: none; }
 .dcol span { display: grid; place-items: center; height: 36px; scroll-snap-align: center; font-size: 17px; color: var(--muted); cursor: pointer; user-select: none; -webkit-user-select: none; font-variant-numeric: tabular-nums; }
 .dcol span.on { color: var(--ink); font-weight: 700; }
@@ -1077,10 +1078,10 @@ function ensureHk() {   // 3つのタスクがなければ、毎日のルーチ�
 }
 function openHkDone(t, li) {
   const d = dateOfLi(li), h = health[d] || {}, fs = HF.filter(([k]) => HK[hkOf(t)].f.includes(k)), isT = k => k === "sleep" || k === "wake";
-  // 入眠・起床はドラムロール。押して開くまでは「まだ」のまま。前の日までの、いちばん新しい時刻から始まる
+  // 入眠・起床はドラムロール。はじめから開いていて、前の日までの、いちばん新しい時刻から始まる（回さなければ、その時刻が入る）。入れないときは「消す」
   const base = k => { const x = Object.keys(health).filter(x => x < d && health[x][k]).sort().pop(); return x ? health[x][k] : k === "sleep" ? "23:00" : "07:00"; };
   openSheet(`<h3>${esc(t.name)}　${md(d)}(${wd(d)})</h3><form class="f" id="hForm" autocomplete="off">
-    ${fs.filter(([k]) => isT(k)).map(([k, l, sub]) => `<div class="hclock"><div class="hl"><span>${l}${sub ? `（${sub}）` : ""}</span><button type="button" class="x" data-hclr="h_${k}"${h[k] ? "" : " hidden"}>消す</button></div>${clockHtml("h_" + k, h[k] || "", true, base(k))}</div>`).join("")}
+    ${fs.filter(([k]) => isT(k)).map(([k, l, sub]) => `<div class="hclock"><div class="hl"><span>${l}${sub ? `（${sub}）` : ""}</span><button type="button" class="x" data-hclr="h_${k}">消す</button></div>${clockHtml("h_" + k, h[k] || base(k), false, base(k))}</div>`).join("")}
     <div class="hrow">${fs.filter(([k]) => !isT(k)).map(([k, l, sub, u]) => `<label>${l}${sub ? `（${sub}）` : ""}${u ? ` ${u}` : ""}<input class="num" id="h_${k}" type="number" step="any" min="0" inputmode="decimal" value="${esc(h[k] ?? "")}"></label>`).join("")}</div>
     <div class="msg" id="hMsg" role="alert"></div>
     <div class="btns"><button type="button" id="hClose">やめる</button><button type="submit" class="pri">入れて済にする</button></div></form>`);
@@ -1088,7 +1089,7 @@ function openHkDone(t, li) {
   const form = $("hForm"); form.querySelectorAll(".drum").forEach(drumShow);
   form.addEventListener("click", e => {
     const v = e.target.closest(".dval"), x = e.target.closest("[data-hclr]");
-    if (v) { form.querySelectorAll(".drum:not(.fold)").forEach(o => { if (o !== v.parentElement) { drumRead(o); o.classList.add("fold"); drumShow(o); } }); form.querySelector(`[data-hclr="${v.parentElement.id}"]`).hidden = false; }   // 開くのは1つずつ
+    if (v) form.querySelector(`[data-hclr="${v.parentElement.id}"]`).hidden = false;
     if (x) { const o = $(x.dataset.hclr); o.classList.add("fold"); o.dataset.v = ""; drumShow(o); x.hidden = true; }
   });
   $("hForm").onsubmit = e => {
