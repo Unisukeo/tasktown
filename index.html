@@ -1120,10 +1120,10 @@ function renderMonth(d) {
 // 足す欄のティアと大目標のボタンは、下の一覧の絞り込みも兼ねる。どちらも選ばなければ全部出る。大目標を2つ以上選んだら、どれかに効くもの
 const addTierV = () => +(segVal($("addTier")) || 0);
 const addGoalsV = () => [...$("addGoal").querySelectorAll('[aria-pressed="true"]')].map(b => +b.dataset.v);
-function aimRow(a, mark) {
+function aimRow(a, mark) {   // mark：タスク編集の行。「達成」は目標の画面だけ
   return `<li class="aim${a.achievedOn ? " ok" : ""}" data-aim="${a.id}">${tierMark(1)}
         <span class="an" data-aimact="edit"><b>${esc(a.name)}</b>${mark || a.achievedOn ? `<small>${mark ? goalMarks([a.goal]) + " " : ""}${a.achievedOn ? `${wa(a.achievedOn)} 達成` : ""}</small>` : ""}</span>
-        <button type="button" class="aimbtn" data-aimact="${a.achievedOn ? "undo" : "done"}">${a.achievedOn ? "戻す" : "達成"}</button></li>`;
+        ${mark && !a.achievedOn ? "" : `<button type="button" class="aimbtn" data-aimact="${a.achievedOn ? "undo" : "done"}">${a.achievedOn ? "戻す" : "達成"}</button>`}</li>`;
 }
 // タスク編集の見出しの開き閉じ。ほかの画面へ移ると元に戻る。絞っている間は、当てはまるものを全部開く
 const SEC0 = { rep: true, dated: true, later: true, aim: false };
