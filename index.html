@@ -1273,9 +1273,11 @@ function renderDay(d) {
 // ヘルスケア（見るだけ。数字は、専用のタスクを済にするときに入れる）
 const HF = [["sleep", "入眠", "前の夜", ""], ["wake", "起床", "", ""], ["score", "睡眠スコア", "", "点"], ["weight", "体重", "", "kg"], ["fat", "体脂肪率", "", "%"], ["steps", "歩数", "", "歩"]];
 const hasV = v => v != null && v !== "";
+// 体重と体脂肪率は、小数第1位まで必ず出す（95 → 95.0）。それより細かく入れた数字は、そのまま
+const DEC1 = new Set(["weight", "fat"]), hNum = (k, v) => DEC1.has(k) && hasV(v) && isFinite(v) ? (String(+v).split(".")[1] || "").length > 1 ? String(+v) : (+v).toFixed(1) : v;
 function healthCard(d) {
   const h = health[d] || {};
-  const val = k => !hasV(h[k]) ? "—" : k === "sleep" || k === "wake" ? hm(h[k]) : k === "steps" ? Number(h[k]).toLocaleString() : h[k];
+  const val = k => !hasV(h[k]) ? "—" : k === "sleep" || k === "wake" ? hm(h[k]) : k === "steps" ? Number(h[k]).toLocaleString() : hNum(k, h[k]);
   return `<section class="health" aria-label="ヘルスケア"><div class="hh"><b>ヘルスケア</b></div>
     <div class="hgrid">${HF.map(([k, l, sub, u]) => `<span class="hc${hasV(h[k]) ? "" : " none"}"><small>${l}${sub ? `<i>${sub}</i>` : ""}</small><b>${val(k)}${hasV(h[k]) && u ? `<em>${u}</em>` : ""}</b></span>`).join("")}</div></section>`;
 }
@@ -1303,11 +1305,12 @@ function openHkDone(t, li) {
   const base = k => { const x = Object.keys(health).filter(x => x < d && health[x][k]).sort().pop(); return x ? health[x][k] : k === "sleep" ? "23:00" : "07:00"; };
   openSheet(`<h3>${esc(t.name)}　${md(d)}(${wd(d)})</h3><form class="f" id="hForm" autocomplete="off">
     ${fs.filter(([k]) => isT(k)).map(([k, l, sub]) => `<div class="hclock"><div class="hl"><span>${l}${sub ? `（${sub}）` : ""}</span><button type="button" class="x" data-hclr="h_${k}">消す</button></div>${clockHtml("h_" + k, h[k] || base(k), false, base(k))}</div>`).join("")}
-    <div class="hrow">${fs.filter(([k]) => !isT(k)).map(([k, l, sub, u]) => `<label>${l}${sub ? `（${sub}）` : ""}${u ? ` ${u}` : ""}<input class="num" id="h_${k}" type="number" step="any" min="0" inputmode="decimal" value="${esc(h[k] ?? "")}"></label>`).join("")}</div>
+    <div class="hrow">${fs.filter(([k]) => !isT(k)).map(([k, l, sub, u]) => `<label>${l}${sub ? `（${sub}）` : ""}${u ? ` ${u}` : ""}<input class="num" id="h_${k}" type="number" step="any" min="0" inputmode="decimal" value="${esc(hNum(k, h[k]) ?? "")}"></label>`).join("")}</div>
     <div class="msg" id="hMsg" role="alert"></div>
     <div class="btns"><button type="button" id="hClose">やめる</button><button type="submit" class="pri">入れて済にする</button></div></form>`);
   $("hClose").onclick = closeSheet;
   const form = $("hForm"); form.querySelectorAll(".drum").forEach(drumShow);
+  form.addEventListener("focusout", e => { const k = e.target.id?.slice(2); if (DEC1.has(k) && e.target.value !== "") e.target.value = hNum(k, e.target.value); });   // 欄を離れたら 95 → 95.0
   form.addEventListener("click", e => {
     const v = e.target.closest(".dval"), x = e.target.closest("[data-hclr]");
     if (v) form.querySelector(`[data-hclr="${v.parentElement.id}"]`).hidden = false;
