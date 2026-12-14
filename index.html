@@ -41,6 +41,9 @@
 [hidden] { display: none !important; }
 html.lock { overflow: hidden; }   /* 下から出る画面を開いている間、後ろは動かさない */
 html, body { margin: 0; }
+/* 長押しで文字が選ばれないように。入力欄だけは選べる（iPhone は入力欄に text を付けないと打てなくなる） */
+html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 body { background: var(--bg);
   color: var(--ink); font: 16px/1.5 "BIZ UDPGothic", "BIZ UDPゴシック", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, sans-serif; letter-spacing: .02em; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
 button, input, textarea, select { font: inherit; color: inherit; }
