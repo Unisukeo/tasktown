@@ -148,6 +148,12 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .task .main { display: flex; align-items: center; gap: 10px; padding: 6px 2px 6px 8px; }
 .task.plain .main { padding-left: 14px; } .plain .subs { padding-left: 14px; }
 .task.gone { opacity: 0; transform: translateX(60px); }
+.task.hk { border-left: 5px solid var(--ok); background: color-mix(in srgb, var(--ok) 9%, var(--panel)); }
+.task.hk .main { margin-left: -4px; }
+.hktag { display: inline-flex; align-items: center; gap: 4px; background: var(--ok); color: var(--late-ink); border-radius: 3px; padding: 0 6px; line-height: 1.6; font-weight: 700; }
+.lock { width: 9px; height: 11px; flex: none; }
+.lockbox { border: 1px solid var(--line); border-left: 5px solid var(--ok); background: color-mix(in srgb, var(--ok) 9%, var(--panel)); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 6px; }
+.lockbox > b { font-size: 17px; overflow-wrap: anywhere; } .lockbox .meta { color: var(--ink); } .lockbox p { margin: 0; font-size: 13px; }
 .task.late { border-color: var(--late); }
 .task.late::before { background: var(--late); }
 .task.isdone { opacity: .8; }
@@ -978,24 +984,25 @@ function row(t, o = {}) {
   const T = TIERS[t.tier], k = kindOf(t);
   const ok = t.subs.filter(x => x.done).length;
   const plain = o.list && !o.done;   // タスク編集では「実行した」にできない：丸も、小タスクのチェックも出さない（済んだものを戻すのはできる）
+  const hk = hkOf(t), locked = plain && hkLocked(t);
   const canOpen = !isDone && !isMiss && hasSubs(t) && (t.subs.length || (k === "pick" && o.cal));
   const open = expanded.has(t.id) && canOpen && t.subs.length;
   const last = (k === "vary" || k === "num") && !isMiss ? lastText(t) : "";
   const late = o.cal && isLate(t, d);
   const carriedFrom = o.cal && !repeating(t) && !isDone && (t.date || t.due) < d ? `<span class="latemark">${wa(t.date || t.due)} の分</span>` : "";
   const dateLbl = o.list && !repeating(t) && t.date ? `<span class="tag">${t.date === todayS() ? "今日" : `${md(t.date)}(${wd(t.date)})`}</span>` : "";
-  return `<li class="task${plain ? " plain" : ""}${late ? " late" : ""}${isDone ? " isdone" : isMiss ? " ismiss" : ""}" data-id="${t.id}" data-date="${d}" style="--tc:${T.color}">
+  return `<li class="task${plain ? " plain" : ""}${hk ? " hk" : ""}${late ? " late" : ""}${isDone ? " isdone" : isMiss ? " ismiss" : ""}" data-id="${t.id}" data-date="${d}" style="--tc:${T.color}">
     <div class="swipe-bg"><span>実行した</span><span>実行できなかった</span></div>
     <div class="main">
       ${plain ? "" : `<button class="check" type="button" data-act="${isDone ? "undo" : isMiss ? "unmiss" : "done"}" aria-label="${esc(t.name)} を${isDone || isMiss ? "まだにもどす" : "済にする"}"></button>`}
       ${startBox(t)}<div class="body" data-act="edit"><div class="nm">${esc(t.name)}</div>
-        <div class="meta"><span class="tb">${tierMark(t.tier)}${T.name}</span>${goalMarks(t.goals)}${isModel(t.id) ? `<span class="tag">見本</span>` : ""}${dateLbl}${carriedFrom}${dueMark(t)}${repeating(t) ? `<span>ルーチン：${repText(t.rep)}${k !== "same" ? "・" + KIND_NAME[k] : ""}</span>` : ""}${t.memo || t.dayMemo ? "<span>メモあり</span>" : ""}
+        <div class="meta">${hk ? `<span class="hktag">${locked ? LOCK : ""}ヘルスケア</span>` : ""}<span class="tb">${tierMark(t.tier)}${T.name}</span>${goalMarks(t.goals)}${isModel(t.id) ? `<span class="tag">見本</span>` : ""}${dateLbl}${carriedFrom}${dueMark(t)}${repeating(t) ? `<span>ルーチン：${repText(t.rep)}${k !== "same" ? "・" + KIND_NAME[k] : ""}</span>` : ""}${t.memo || t.dayMemo ? "<span>メモあり</span>" : ""}
           ${canOpen ? `<button class="prog" type="button" data-act="${t.subs.length ? "subs" : "edit"}" aria-expanded="${!!open}">${t.subs.length ? plain && repeating(t) ? `小タスク ${t.subs.length}こ` : `小タスク ${ok}/${t.subs.length}` : "この日の小タスクを選ぶ"}<i class="cv${open ? " up" : ""}"></i></button>` : ""}</div>
         ${!isDone && last ? `<div class="last">${esc(last)}</div>` : ""}</div>
       ${isDone || isMiss ? "" : `<button class="handle" type="button" aria-label="${esc(t.name)} を動かす"></button>`}
     </div>
     ${open ? `<ul class="subs">${subView(t, t.subs).map(x => plain ? `<li class="${x.done && !repeating(t) ? "ok" : ""}"><label>${esc(x.name)}</label></li>` : `<li class="${x.done ? "ok" : ""}"><input type="checkbox" id="s_${x.id}_${d}" data-sub="${x.id}" ${x.done ? "checked" : ""}><label for="s_${x.id}_${d}">${esc(x.name)}${x.carry ? '<span class="carry">持ち越し</span>' : ""}</label></li>`).join("")}
-      <li><input class="txt" data-addsub data-yomi placeholder="${o.cal && repeating(t) ? "＋ この日だけの小タスクを足す" : "＋ 小タスクを足す"}" enterkeyhint="done" aria-label="小タスクを足す"></li></ul>` : ""}
+      ${locked ? "" : `<li><input class="txt" data-addsub data-yomi placeholder="${o.cal && repeating(t) ? "＋ この日だけの小タスクを足す" : "＋ 小タスクを足す"}" enterkeyhint="done" aria-label="小タスクを足す"></li>`}</ul>` : ""}
   </li>`;
 }
 
@@ -1054,6 +1061,9 @@ const HK = {
   steps: { name: "歩数確認", f: ["steps"], slot: 5 },
 };
 const hkOf = t => HK[t.hk] ? t.hk : Object.keys(HK).find(k => HK[k].name === t.name.trim()) || "";
+// ヘルスケアの数字を入れる3つは、名前・ルーチンなどを直せず、消せない（変えられるのは時間帯と時刻だけ）。同じ名前で2つ目を作ったときは、1つ目だけを守る
+const hkLocked = t => { const k = hkOf(t); if (!k || !repeating(t)) return false; const L = tasks.filter(x => !x.deleted && repeating(x) && hkOf(x) === k); return (L.find(x => x.hk === k) || L[0])?.id === t.id; };
+const LOCK = `<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><path d="M3.2 6V4a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="1" y="6" width="10" height="7.5" rx="1.2" fill="currentColor"/></svg>`;
 function ensureHk() {   // 3つのタスクがなければ、毎日のルーチンとして足す（消したものは足し直さない）
   let add = 0;
   for (const [k, h] of Object.entries(HK)) {
@@ -1891,7 +1901,24 @@ function openDay(t, d) {
   };
 }
 
+function openLocked(t) {   // ヘルスケアの3つ：直せるのは時間帯と時刻だけ
+  openSheet(`<h3>詳細編集</h3><form class="f" id="lkForm" autocomplete="off">
+    <div class="lockbox"><b>${esc(t.name)}</b><div class="meta"><span class="hktag">${LOCK}ヘルスケア</span><span class="tb">${tierMark(t.tier)}${TIERS[t.tier].name}</span>${goalMarks(t.goals)}<span>ルーチン：${repText(t.rep)}</span></div>
+      <p>カレンダーで済にすると、ヘルスケアの数字（${HF.filter(([k]) => HK[hkOf(t)].f.includes(k)).map(x => x[1]).join("・")}）を入れられる特別なタスク。名前やルーチンは変えられず、消せない。変えられるのは時間帯と時刻だけ。</p>${t.memo ? `<p>メモ：${esc(t.memo)}</p>` : ""}</div>
+    ${timeHtml(t)}
+    <div class="msg" id="lkMsg" role="alert"></div>
+    <div class="btns"><button type="button" id="lkClose">閉じる</button><button type="submit" class="pri">保存</button></div></form>`);
+  timeVis(); sheet._vis = e => timeVis(e); sheet.addEventListener("segchange", sheet._vis);
+  $("lkClose").onclick = closeSheet;
+  $("lkForm").onsubmit = e => {
+    e.preventDefault(); const tv = timeVal(m => { $("lkMsg").textContent = m; }); if (!tv) return;
+    const of = (sl, tm) => JSON.stringify([sl ?? (tm.m === "none" ? 0 : null), tm.m, tm.from, tm.to]), moved = of(t.slot, t.time) !== of(tv.slot, tv.time);
+    t.slot = tv.slot; t.time = tv.time; openSec(t); save(); closeSheet(); render();
+    if (moved && keptToday(t)) toast("今日は並べ替えてあるので、カレンダーは明日から変わる");
+  };
+}
 function openEdit(t) {
+  if (hkLocked(t)) return openLocked(t);
   openSheet(`<h3>詳細編集</h3><form class="f" id="edForm" autocomplete="off">
     <input class="txt" id="edName" value="${esc(t.name)}" aria-label="名前">
     <div class="row"><span class="lbl">ティア</span>${segHtml("edTier", [3, 2].map(n => [n, tierMark(n) + TIERS[n].name]), t.tier, "tier", true)}</div>
