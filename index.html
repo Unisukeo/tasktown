@@ -146,6 +146,7 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .task { position: relative; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: var(--r); touch-action: pan-y; transition: opacity .3s, transform .3s, border-color .2s; }
 .task::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 2px; background: transparent; }
 .task .main { display: flex; align-items: center; gap: 10px; padding: 6px 2px 6px 8px; }
+.task.plain .main { padding-left: 14px; } .plain .subs { padding-left: 14px; }
 .task.gone { opacity: 0; transform: translateX(60px); }
 .task.late { border-color: var(--late); }
 .task.late::before { background: var(--late); }
@@ -976,23 +977,24 @@ function row(t, o = {}) {
   const d = o.date || todayS(), isDone = o.done ?? doneOnDay(t, d), isMiss = !isDone && o.done === undefined && missedOn(t, d);
   const T = TIERS[t.tier], k = kindOf(t);
   const ok = t.subs.filter(x => x.done).length;
+  const plain = o.list && !o.done;   // タスク編集では「実行した」にできない：丸も、小タスクのチェックも出さない（済んだものを戻すのはできる）
   const canOpen = !isDone && !isMiss && hasSubs(t) && (t.subs.length || (k === "pick" && o.cal));
   const open = expanded.has(t.id) && canOpen && t.subs.length;
   const last = (k === "vary" || k === "num") && !isMiss ? lastText(t) : "";
   const late = o.cal && isLate(t, d);
   const carriedFrom = o.cal && !repeating(t) && !isDone && (t.date || t.due) < d ? `<span class="latemark">${wa(t.date || t.due)} の分</span>` : "";
   const dateLbl = o.list && !repeating(t) && t.date ? `<span class="tag">${t.date === todayS() ? "今日" : `${md(t.date)}(${wd(t.date)})`}</span>` : "";
-  return `<li class="task${late ? " late" : ""}${isDone ? " isdone" : isMiss ? " ismiss" : ""}" data-id="${t.id}" data-date="${d}" style="--tc:${T.color}">
+  return `<li class="task${plain ? " plain" : ""}${late ? " late" : ""}${isDone ? " isdone" : isMiss ? " ismiss" : ""}" data-id="${t.id}" data-date="${d}" style="--tc:${T.color}">
     <div class="swipe-bg"><span>実行した</span><span>実行できなかった</span></div>
     <div class="main">
-      <button class="check" type="button" data-act="${isDone ? "undo" : isMiss ? "unmiss" : "done"}" aria-label="${esc(t.name)} を${isDone || isMiss ? "まだにもどす" : "済にする"}"></button>
+      ${plain ? "" : `<button class="check" type="button" data-act="${isDone ? "undo" : isMiss ? "unmiss" : "done"}" aria-label="${esc(t.name)} を${isDone || isMiss ? "まだにもどす" : "済にする"}"></button>`}
       ${startBox(t)}<div class="body" data-act="edit"><div class="nm">${esc(t.name)}</div>
         <div class="meta"><span class="tb">${tierMark(t.tier)}${T.name}</span>${goalMarks(t.goals)}${isModel(t.id) ? `<span class="tag">見本</span>` : ""}${dateLbl}${carriedFrom}${dueMark(t)}${repeating(t) ? `<span>ルーチン：${repText(t.rep)}${k !== "same" ? "・" + KIND_NAME[k] : ""}</span>` : ""}${t.memo || t.dayMemo ? "<span>メモあり</span>" : ""}
-          ${canOpen ? `<button class="prog" type="button" data-act="${t.subs.length ? "subs" : "edit"}" aria-expanded="${!!open}">${t.subs.length ? `小タスク ${ok}/${t.subs.length}` : "この日の小タスクを選ぶ"}<i class="cv${open ? " up" : ""}"></i></button>` : ""}</div>
+          ${canOpen ? `<button class="prog" type="button" data-act="${t.subs.length ? "subs" : "edit"}" aria-expanded="${!!open}">${t.subs.length ? plain && repeating(t) ? `小タスク ${t.subs.length}こ` : `小タスク ${ok}/${t.subs.length}` : "この日の小タスクを選ぶ"}<i class="cv${open ? " up" : ""}"></i></button>` : ""}</div>
         ${!isDone && last ? `<div class="last">${esc(last)}</div>` : ""}</div>
       ${isDone || isMiss ? "" : `<button class="handle" type="button" aria-label="${esc(t.name)} を動かす"></button>`}
     </div>
-    ${open ? `<ul class="subs">${subView(t, t.subs).map(x => `<li class="${x.done ? "ok" : ""}"><input type="checkbox" id="s_${x.id}_${d}" data-sub="${x.id}" ${x.done ? "checked" : ""}><label for="s_${x.id}_${d}">${esc(x.name)}${x.carry ? '<span class="carry">持ち越し</span>' : ""}</label></li>`).join("")}
+    ${open ? `<ul class="subs">${subView(t, t.subs).map(x => plain ? `<li class="${x.done && !repeating(t) ? "ok" : ""}"><label>${esc(x.name)}</label></li>` : `<li class="${x.done ? "ok" : ""}"><input type="checkbox" id="s_${x.id}_${d}" data-sub="${x.id}" ${x.done ? "checked" : ""}><label for="s_${x.id}_${d}">${esc(x.name)}${x.carry ? '<span class="carry">持ち越し</span>' : ""}</label></li>`).join("")}
       <li><input class="txt" data-addsub data-yomi placeholder="${o.cal && repeating(t) ? "＋ この日だけの小タスクを足す" : "＋ 小タスクを足す"}" enterkeyhint="done" aria-label="小タスクを足す"></li></ul>` : ""}
   </li>`;
 }
@@ -1146,7 +1148,7 @@ function renderTasks() {
     ul.innerHTML = rows || `<li class="empty">${none}</li>`; h.hidden = on && !n; ul.hidden = h.hidden || !open;
     b.disabled = on; b.setAttribute("aria-expanded", open); b.querySelector("small").textContent = n ? n + "こ" : ""; b.querySelector(".cv").classList.toggle("up", open);
   };
-  const band = s => { const L = reps.filter(t => slotOf(t) === s); return L.length || s && !on ? barHtml(s, L.length) + L.map(t => row({ ...t, subs: subsOn(t, T) }, { list: 1 })).join("") : ""; };
+  const band = s => { const L = reps.filter(t => slotOf(t) === s); return L.length || s && !on ? barHtml(s, L.length) + L.map(t => row({ ...t, subs: subsOn(t, T) }, { list: 1, done: false })).join("") : ""; };
   put("rep", "listRep", reps.length, reps.length ? [0, 1, 2, 3, 4, 5, 6].map(band).join("") : "", "ルーチンのタスクはない");
   put("dated", "listDated", dated.length, dated.map(t => row(t, { list: 1, date: T, done: false })).join(""), "日付のあるタスクはない");
   put("later", "listLater", later.length, later.map(t => row(t, { list: 1, done: false })).join(""), "いつかやることはない");
@@ -1669,7 +1671,7 @@ document.addEventListener("keydown", e => {
 $("undoBtn").addEventListener("click", () => { const f = undoFn; $("toast").hidden = true; undoFn = null; if (f) f(); });
 $("snd").addEventListener("click", () => { sound = !sound; store("sound", sound); render(); if (sound) play("pop"); });
 
-// ---- スワイプ（右で実行した、左で実行できなかった。左はカレンダーの画面だけ）と、≡ で動かす（一覧でも日の画面でも順番を変える） ----
+// ---- スワイプ（右で実行した、左で実行できなかった。カレンダーの画面だけ）と、≡ で動かす（一覧でも日の画面でも順番を変える） ----
 let swiped = false, drag = null, sw = null;
 document.addEventListener("pointerdown", e => {
   const h = e.target.closest(".handle");
@@ -1701,9 +1703,9 @@ document.addEventListener("pointermove", e => {
     return;
   }
   if (!sw) return;
-  let dx = e.clientX - sw.x; const dy = e.clientY - sw.y;
-  if (!sw.on) { if (Math.abs(dy) > 12) { sw = null; return; } if (Math.abs(dx) < 12) return; sw.on = true; sw.li.classList.add("swiping"); }
-  if (dx < 0 && !sw.li.closest("#calBody")) dx = 0;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+  if (!sw.on) { if (Math.abs(dy) > 12) { sw = null; return; } if (Math.abs(dx) < 12) return; sw.on = true; if (sw.li.closest("#calBody")) sw.li.classList.add("swiping"); }
+  if (!sw.li.closest("#calBody")) return;   // タスク編集では動かない。指を離したときに編集が開くのも防ぐ
   sw.dx = dx; sw.li.querySelector(".main").style.transform = `translateX(${dx}px)`;
   const bg = sw.li.querySelector(".swipe-bg"); bg.style.bottom = "auto"; bg.style.height = sw.li.querySelector(".main").offsetHeight + "px"; bg.style.opacity = Math.min(1, Math.abs(dx) / 90);
   bg.style.background = dx > 0 ? "var(--ok)" : "var(--late)"; bg.style.justifyContent = dx > 0 ? "flex-start" : "flex-end";
