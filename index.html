@@ -243,6 +243,7 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .dcols { border-top: 1px solid var(--line2); position: relative; display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
 .dcols::before { content: ""; position: absolute; left: 8px; right: 8px; top: 72px; height: 36px; border-radius: 4px; background: var(--accent-soft); }   /* 真ん中の段 */
 .clock .dcols { grid-template-columns: 1fr 1fr; } .clock .dval { font-size: 22px; font-weight: 700; }
+.hclock { display: grid; gap: 4px; } .hclock .hl { display: flex; align-items: center; min-height: 34px; font-size: 13px; color: var(--muted); } .hclock .hl span { flex: 1; }
 .dcol { position: relative; height: 180px; overflow-y: scroll; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; padding: 72px 0; box-sizing: border-box; -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); }
 .dcol::-webkit-scrollbar { display: none; }
 .dcol span { display: grid; place-items: center; height: 36px; scroll-snap-align: center; font-size: 17px; color: var(--muted); cursor: pointer; user-select: none; -webkit-user-select: none; font-variant-numeric: tabular-nums; }
@@ -1076,14 +1077,23 @@ function ensureHk() {   // 3つのタスクがなければ、毎日のルーチ�
 }
 function openHkDone(t, li) {
   const d = dateOfLi(li), h = health[d] || {}, fs = HF.filter(([k]) => HK[hkOf(t)].f.includes(k)), isT = k => k === "sleep" || k === "wake";
+  // 入眠・起床はドラムロール。押して開くまでは「まだ」のまま。前の日までの、いちばん新しい時刻から始まる
+  const base = k => { const x = Object.keys(health).filter(x => x < d && health[x][k]).sort().pop(); return x ? health[x][k] : k === "sleep" ? "23:00" : "07:00"; };
   openSheet(`<h3>${esc(t.name)}　${md(d)}(${wd(d)})</h3><form class="f" id="hForm" autocomplete="off">
-    <div class="hrow">${fs.map(([k, l, sub, u]) => `<label>${l}${sub ? `（${sub}）` : ""}${u ? ` ${u}` : ""}<input class="${isT(k) ? "time" : "num"}" id="h_${k}" type="${isT(k) ? "time" : "number"}" step="any" min="0" inputmode="decimal" value="${esc(h[k] ?? "")}"></label>`).join("")}</div>
+    ${fs.filter(([k]) => isT(k)).map(([k, l, sub]) => `<div class="hclock"><div class="hl"><span>${l}${sub ? `（${sub}）` : ""}</span><button type="button" class="x" data-hclr="h_${k}"${h[k] ? "" : " hidden"}>消す</button></div>${clockHtml("h_" + k, h[k] || "", true, base(k))}</div>`).join("")}
+    <div class="hrow">${fs.filter(([k]) => !isT(k)).map(([k, l, sub, u]) => `<label>${l}${sub ? `（${sub}）` : ""}${u ? ` ${u}` : ""}<input class="num" id="h_${k}" type="number" step="any" min="0" inputmode="decimal" value="${esc(h[k] ?? "")}"></label>`).join("")}</div>
     <div class="msg" id="hMsg" role="alert"></div>
     <div class="btns"><button type="button" id="hClose">やめる</button><button type="submit" class="pri">入れて済にする</button></div></form>`);
   $("hClose").onclick = closeSheet;
+  const form = $("hForm"); form.querySelectorAll(".drum").forEach(drumShow);
+  form.addEventListener("click", e => {
+    const v = e.target.closest(".dval"), x = e.target.closest("[data-hclr]");
+    if (v) { form.querySelectorAll(".drum:not(.fold)").forEach(o => { if (o !== v.parentElement) { drumRead(o); o.classList.add("fold"); drumShow(o); } }); form.querySelector(`[data-hclr="${v.parentElement.id}"]`).hidden = false; }   // 開くのは1つずつ
+    if (x) { const o = $(x.dataset.hclr); o.classList.add("fold"); o.dataset.v = ""; drumShow(o); x.hidden = true; }
+  });
   $("hForm").onsubmit = e => {
     e.preventDefault();
-    const o = { ...h }; fs.forEach(([k]) => { const v = $("h_" + k).value.trim(); if (v === "") delete o[k]; else o[k] = isT(k) ? v : +v; });
+    const o = { ...h }; fs.forEach(([k]) => { const el = $("h_" + k); if (isT(k)) drumRead(el); const v = isT(k) ? el.dataset.v : el.value.trim(); if (v === "") delete o[k]; else o[k] = isT(k) ? v : +v; });
     if (!fs.some(([k]) => hasV(o[k]))) return $("hMsg").textContent = "数字を1つは入れて";
     health[d] = o; closeSheet(); complete(t, document.querySelector(`.task[data-id="${t.id}"][data-date="${d}"]`) || li);
   };
@@ -1799,10 +1809,10 @@ function drumVis(id, fold) {   // fold：編集を開いたときは日付だけ
   const el = $(id + "D"), open = segVal($(id)) === "pick";
   if (!open) el.hidden = true; else if (el.hidden) { el.hidden = false; el.classList.toggle("fold", !!fold); drumShow(el); }
 }
-const clockHtml = (id, v, fold) => `<div class="drum clock${fold ? " fold" : ""}" id="${id}" data-v="${v}"></div>`;   // 時刻のドラム（時・分）
-const drumText = el => el.classList.contains("clock") ? hm(el.dataset.v) : ymd(el.dataset.v);
+const clockHtml = (id, v, fold, base = "") => `<div class="drum clock${fold ? " fold" : ""}" id="${id}" data-v="${v}" data-base="${base}"></div>`;   // 時刻のドラム（時・分）
+const drumText = el => el.classList.contains("clock") ? hm(el.dataset.v) || "まだ" : ymd(el.dataset.v);
 function drumShow(el) {   // 出すたびに作り直して、今の値の段へ合わせる（隠れている間はスクロールの位置が消えるため）
-  const head = `<button type="button" class="dval"><b>${drumText(el)}</b><small>${el.classList.contains("fold") ? "変える" : "閉じる"}</small></button>`;
+  const head = `<button type="button" class="dval"><b>${drumText(el)}</b><small>${el.classList.contains("fold") ? el.dataset.v ? "変える" : "入れる" : "閉じる"}</small></button>`;
   if (el.classList.contains("fold")) { el.innerHTML = head; return; }
   const col = (a, b, u) => `<div class="dcol" data-from="${a}" tabindex="0" aria-label="${u}">${Array.from({ length: b - a + 1 }, (_, i) => `<span data-dn="${a + i}">${a + i}${u}</span>`).join("")}</div>`;
   if (el.classList.contains("clock")) {
@@ -1827,7 +1837,7 @@ function drumRead(el) {
   clearTimeout(el._t); if (d0 > last) el._t = setTimeout(() => cols[2].scrollTo({ top: (last - 1) * DH, behavior: "smooth" }), 160);
 }
 document.addEventListener("scroll", e => { const c = e.target; if (c.classList?.contains("dcol") && c.offsetParent) drumRead(c.closest(".drum")); }, true);
-document.addEventListener("click", e => { const h = e.target.closest(".dval"); if (h) { const el = h.parentElement; el.classList.toggle("fold"); drumShow(el); } });
+document.addEventListener("click", e => { const h = e.target.closest(".dval"); if (h) { const el = h.parentElement; el.dataset.v ||= el.dataset.base || ""; el.classList.toggle("fold"); drumShow(el); } });
 document.addEventListener("click", e => { const x = e.target.closest("[data-dn]"); if (!x) return; const c = x.parentElement; c.scrollTop = (x.dataset.dn - c.dataset.from) * DH; });
 
 function openFromLater(d) {   // いつかのタスクを、この日の予定にする
