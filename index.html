@@ -429,7 +429,7 @@ ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
         </div>
       </div>
       <div class="row"><div class="seg goals five" id="addGoal" data-multi="1" data-toggle="1"></div></div>
-      <div class="row" id="addWhenRow"><div class="seg" id="addWhen">
+      <div class="row" id="addWhenRow" hidden><div class="seg" id="addWhen">
         <button type="button" data-v="today" aria-pressed="true">今日</button>
         <button type="button" data-v="tomorrow" aria-pressed="false">明日</button>
         <button type="button" data-v="none" aria-pressed="false">いつか</button>
@@ -1159,11 +1159,11 @@ function renderTasks() {
 }
 // 足す欄：ティア1は大目標を1つだけ選び、日付はなし。「日付指定」のときだけ日付の欄を出す
 function addVis() {
-  const one = addTierV() === 1, ag = $("addGoal");
+  const one = addTierV() === 1, ag = $("addGoal"), hide = one || !$("name").value.trim();
   if (one) { delete ag.dataset.multi; [...ag.querySelectorAll('[aria-pressed="true"]')].slice(1).forEach(b => b.setAttribute("aria-pressed", "false")); } else ag.dataset.multi = "1";
-  $("addWhenRow").hidden = one; 
+  $("addWhenRow").hidden = hide;   // 一覧の絞り込みに見えるので、名前を打ち始めるまで出さない
   const dr = $("addWhenD"); dr.hidden = true;
-  if (!one) { if (segVal($("addWhen")) === "pick" && (!dr.dataset.v || dr.dataset.v < todayS())) dr.dataset.v = cur > todayS() ? cur : todayS(); drumVis("addWhen"); }   // 予定で先の日を見ていたら、その日から
+  if (!hide) { if (segVal($("addWhen")) === "pick" && (!dr.dataset.v || dr.dataset.v < todayS())) dr.dataset.v = cur > todayS() ? cur : todayS(); drumVis("addWhen"); }   // 予定で先の日を見ていたら、その日から
   $("name").placeholder = one ? "目標（例：10km走る）" : "やること（例：スーパーで買い物）";
   $("addHint").textContent = "ティアと大目標を押すと、下の一覧も絞られる（もう一度で外れる）。" + (one ? "ティア1の大目標は1つ" : addTierV() ? "" : "ティアを選ばずに足すとティア3");
 }
@@ -1606,6 +1606,7 @@ document.addEventListener("click", e => {
   else seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b && !(on && seg.dataset.toggle)));   // data-toggle：もう一度押すと外れる
   seg.dispatchEvent(new Event("segchange", { bubbles: true }));
 });
+$("name").addEventListener("input", () => { if ($("addWhenRow").hidden !== (addTierV() === 1 || !$("name").value.trim())) addVis(); });
 $("addForm").addEventListener("segchange", e => { if (e.target.id === "addWhen") addVis(); else renderTasks(); });
 $("filt").addEventListener("click", e => { if (!e.target.closest("#filtAll")) return; document.querySelectorAll("#addTier button, #addGoal button").forEach(b => b.setAttribute("aria-pressed", "false")); renderTasks(); });
 $("addForm").addEventListener("submit", e => {
